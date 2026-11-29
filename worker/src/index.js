@@ -490,10 +490,12 @@ const SCRIPT_KEY = 'script/csa-2026-01-fix';
 const RAW_MAIN = `https://raw.githubusercontent.com/${REPO}/main/${SCRIPT}`;
 
 // Which commit main points to. First the way git asks; where that fails, GitHub's API.
-// Both addresses change with every call, so that no cache in between can answer.
+// info/refs is never cached by GitHub, and it takes no extra parameter: with one added
+// (a time, say) GitHub answers 404. The API address changes with every call, so that no
+// cache in between can answer.
 async function newestCommit(errors) {
   try {
-    const refs = await fetch(`https://github.com/${REPO}.git/info/refs?service=git-upload-pack&t=${Date.now()}`, { headers: { 'user-agent': 'git/2.43.0', 'cache-control': 'no-cache' } });
+    const refs = await fetch(`https://github.com/${REPO}.git/info/refs?service=git-upload-pack`, { headers: { 'user-agent': 'git/2.43.0', 'cache-control': 'no-cache' } });
     const commit = ((await refs.text()).match(/([0-9a-f]{40}) refs\/heads\/main\n/) || [])[1];
     if (refs.ok && commit) return commit;
     errors.push(`refs: ${refs.status}${commit ? '' : ', no main in the answer'}`);
