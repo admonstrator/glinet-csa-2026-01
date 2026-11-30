@@ -237,9 +237,10 @@ It starts at every boot from a changed `/etc/init.d/urandom_seed`, reports the d
 a server whose name imitates AdGuard or OpenWrt and gets a second program back that runs in memory
 only. The script reports as `IOC`, with a kind that starts with `backdoor-`:
 
-- an init script from outside a package that starts `monitord`, `/bin/ulogd` or `ujaild`
-  and differs from the base image (`backdoor-init`). Since 2.54 a script that only names
-  them, to end their processes, delete their files or block their servers, is not counted,
+- an init script from outside a package that starts `monitord`, `/bin/ulogd` or the second
+  stage under one of its four names (below) and differs from the base image
+  (`backdoor-init`). Since 2.54 a script that only names them, to end their processes,
+  delete their files or block their servers, is not counted,
 - `/bin/ulogd` that no package installed, and `/usr/bin/monitord` when it is a copy of
   `/usr/bin/lua` (`backdoor-file`),
 - a changed list of files that a firmware update keeps, when it names those files
@@ -253,10 +254,20 @@ only. The script reports as `IOC`, with a kind that starts with `backdoor-`:
   from is `REVIEW` (`server-ref`). A line that blocks the name is `INFO`
   (`backdoor-block`): a hosts or dnsmasq entry to a null or local address, a block list,
   a firewall rule that drops it,
-- a running `monitord` or `ujaild` (`backdoor-proc`). The second stage `ujaild` runs from
-  a deleted file, so the script fingerprints the copy the kernel holds: on RemoteToHome's
-  49 routers of five models it was one of two programs, and a match is noted as the known
-  second stage.
+- a running `monitord` or second stage (`backdoor-proc`). The server hands out the second
+  stage by the CPU type the loader reports, under four names: `ujaild` (aarch64),
+  `dropbeard` (mips, little-endian), `nftd` (mips, big-endian) and `mwan3rtmond` (armv7l).
+  The loader starts it as `/usr/sbin/<name>` from a file `/tmp/<name>` and deletes both
+  about a second later
+  ([RemoteToHome, 30 November 2026](https://github.com/RemoteToHome-io/gl-security-incident-2026/blob/main/docs/older-backdoor-loader.md#14-observed-live-30-november-2026)).
+  RemoteToHome got all four from the server and has seen only `ujaild` on a router. Each
+  name is that of a program of OpenWrt with a `d` added (`ujail`, `dropbear`, `nft`,
+  `mwan3rtmon`), so a process counts by its whole name only: `/usr/sbin/dropbear`, without
+  the final `d`, is the router's own SSH server. The second stage runs from a deleted
+  file, so the script fingerprints the copy the kernel holds: for `ujaild` on
+  RemoteToHome's 49 routers of five models it was one of two programs, and a match is noted
+  as the known second stage. For the other three no fingerprint of the program is known,
+  only of the encrypted download.
   A different fingerprint does not clear the process,
 - compiled Lua anywhere in the overlay that no package installed: with the loader's
   function names in it, it is the loader under another name (`backdoor-file`), otherwise
@@ -275,6 +286,17 @@ remove it: the second stage runs in memory only, runs any command, writes any fi
 opens a proxy for its server (RemoteToHome), so what was done with it cannot be listed.
 Install the firmware again with "keep settings" off, from a file you downloaded yourself,
 and do not restore a backup taken from that device.
+
+Do not run `/etc/init.d/urandom_seed`, with any argument. Its added lines stand before the
+script's own functions, so every call runs them, whatever it was asked to do. RemoteToHome
+saw it with `boot`, `running` and `enabled`: procd calls the script twice at every boot
+(`boot`, then `running`), and one call of `enabled` with the loader stopped brought back a
+new loader and, 30 seconds later, a new second stage
+([finding R-54](https://github.com/RemoteToHome-io/gl-security-incident-2026/blob/main/docs/findings.md)).
+To stop the backdoor before the reinstall, first copy `/rom/etc/init.d/urandom_seed` over
+the changed file (or take the lines out by hand), and only then end `monitord` and the
+second stage. Ended first, they come back at the next boot or the next call of the script.
+This script never calls it, also not with `--fix`.
 
 GL.iNet's security firmware for routers (November 22 and 23, 2026) puts `urandom_seed`
 back at its first start but leaves `/bin/ulogd`, and the backdoor's own keep-list line
