@@ -342,6 +342,7 @@ expect "init script, loader, renamed Lua and keep list are IOC" 'grep -q "IOC  *
 expect "server name in the configuration is IOC, in the query log REVIEW" 'grep -q "IOC  *backdoor-host  */etc/hosts" "$D/check.txt" && grep -q "REVIEW  *backdoor-dns" "$D/check.txt"'
 expect "no second finding for the same path" '[ $(grep -c " /bin/ulogd$" "$D/check.txt") = 1 ] && [ $(grep -c " /etc/init.d/urandom_seed$" "$D/check.txt") = 1 ]'
 expect "advice is a reflash without keeping settings" 'grep -q "keep settings.* OFF" "$D/check.txt"'
+expect "the advice warns against running the changed urandom_seed and gives the order (RemoteToHome, 30 November)" 'grep -q "Do not run /etc/init.d/urandom_seed" "$D/check.txt" && grep -q "first copy /rom/etc/init.d/urandom_seed over it" "$D/check.txt"'
 run "$D" "$OWL" --fix >"$D/fix.txt"; rc=$?
 expect "--fix changes nothing and says so: exit 1, files still there" '[ $rc = 1 ] && grep -q "does not remove the older backdoor" "$D/fix.txt" && [ -f "$D/m/bin/ulogd" ] && grep -q monitord "$D/m/etc/init.d/urandom_seed"'
 expect "the loader is in the archive" 'tar -tzf "$(ls "$D"/out/*.tar.gz | head -n 1)" | grep -q "bin/ulogd"'
@@ -390,6 +391,28 @@ mnt "$D" "$OWL"
 run "$D" "$OWL" --check >"$D/check.txt"; rc=$?
 expect "no backdoor-init, a clean verdict (exit 0)" '[ $rc = 0 ] && ! grep -q "backdoor-init" "$D/check.txt" && ! grep -q "^ *IOC " "$D/check.txt"'
 expect "a block written by echo is INFO, a list for a loop REVIEW" 'grep -q "INFO  *backdoor-block  */etc/init.d/bd-block" "$D/check.txt" && grep -q "REVIEW  *server-ref  */etc/init.d/bd-loop" "$D/check.txt"'
+umount "$D/m"
+
+echo "=== the second stage's other names, by CPU type (RemoteToHome, 30 November 2026)"
+D=$(mkscen bdnames "$OWL"); U=$D/u
+mkdir -p "$U/etc/init.d" "$U/lib/upgrade/keep.d"
+for n in dropbeard nftd mwan3rtmond; do printf '#!/bin/sh /etc/rc.common\nstart() {\n\t/usr/sbin/%s &\n}\n' "$n" >"$U/etc/init.d/bn-$n"; done
+for n in dropbeard nftd mwan3rtmond; do printf '/etc/config/network\n/usr/sbin/%s\n' "$n" >"$U/lib/upgrade/keep.d/bn-$n"; done
+mnt "$D" "$OWL"
+run "$D" "$OWL" --check >"$D/check.txt"; rc=$?
+expect "an init script that starts dropbeard, nftd or mwan3rtmond is IOC backdoor-init" '[ $rc = 1 ] && grep -q "IOC  *backdoor-init  */etc/init.d/bn-dropbeard" "$D/check.txt" && grep -q "IOC  *backdoor-init  */etc/init.d/bn-nftd" "$D/check.txt" && grep -q "IOC  *backdoor-init  */etc/init.d/bn-mwan3rtmond" "$D/check.txt"'
+expect "a keep list that names dropbeard, nftd or mwan3rtmond is IOC backdoor-keep" 'grep -q "IOC  *backdoor-keep  */lib/upgrade/keep.d/bn-dropbeard" "$D/check.txt" && grep -q "IOC  *backdoor-keep  */lib/upgrade/keep.d/bn-nftd" "$D/check.txt" && grep -q "IOC  *backdoor-keep  */lib/upgrade/keep.d/bn-mwan3rtmond" "$D/check.txt"'
+umount "$D/m"
+# the router's own programs whose names come close: dropbear (no d), mwan3rtmon, nft; and
+# an owner's script that ends the four names
+D=$(mkscen bdnear "$OWL"); U=$D/u
+mkdir -p "$U/etc/init.d" "$U/lib/upgrade/keep.d"
+printf '#!/bin/sh /etc/rc.common\nstart() {\n\t/usr/sbin/dropbear -F -P /var/run/dropbear.pid &\n\t/usr/sbin/mwan3rtmon &\n\tnft -f /etc/nftables.conf\n}\n' >"$U/etc/init.d/bn-near"
+printf '#!/bin/sh /etc/rc.common\nstart() {\n\tkillall -9 ujaild dropbeard nftd mwan3rtmond 2>/dev/null\n\trm -f /usr/sbin/dropbeard /usr/sbin/nftd /usr/sbin/mwan3rtmond\n}\n' >"$U/etc/init.d/bn-kill"
+printf '/etc/config/network\n/etc/dropbear/\n/usr/sbin/dropbear\n/usr/sbin/mwan3rtmon\n/usr/sbin/nft\n/etc/nftables.d/\n' >"$U/lib/upgrade/keep.d/netifd"
+mnt "$D" "$OWL"
+run "$D" "$OWL" --check >"$D/check.txt"
+expect "dropbear, mwan3rtmon, nft and an owner's killall of the four names are no backdoor indicator" '! grep -q "backdoor-" "$D/check.txt"'
 umount "$D/m"
 
 echo "=== other ways to start the loader, and a loop that fetches from the servers (review of 2.54)"
@@ -1500,6 +1523,22 @@ if [ -n "$BB" ] && file -L "$BB" | grep -q 'statically linked'; then
 	echo 'another build' >"$L/tmp/ujaild (deleted)"; ln -s '/tmp/ujaild (deleted)' "$L/proc/4242/exe"
 	live --no-report >"$L/check.txt"; rc=$?
 	expect "ujaild with another hash is still IOC backdoor-proc, not called the known one" '[ $rc = 1 ] && grep -A1 "IOC  *backdoor-proc  *4242" "$L/check.txt" | grep -q "older backdoor: comm=ujaild" && ! grep -q "known second stage" "$L/check.txt"'
+	# The same program under the names for other CPU types (RemoteToHome, 30 November
+	# 2026), and the router's own programs whose names come close: dropbear without the
+	# final d, mwan3rtmon, nft, and an editor that only names /tmp/nftd.
+	sp() { mkdir -p "$L/proc/$1"; echo "$2" >"$L/proc/$1/comm"; printf "$3" >"$L/proc/$1/cmdline"; ln -s "$4" "$L/proc/$1/exe"; }
+	for n in dropbeard nftd mwan3rtmond; do echo 'another build' >"$L/tmp/$n (deleted)"; done
+	sp 4243 dropbeard '/usr/sbin/dropbeard\0' '/tmp/dropbeard (deleted)'
+	sp 4244 nftd '/usr/sbin/nftd\0' '/tmp/nftd (deleted)'
+	sp 4245 mwan3rtmond '/usr/sbin/mwan3rtmond\0' '/tmp/mwan3rtmond (deleted)'
+	sp 4246 dropbear '/usr/sbin/dropbear\0-F\0-P\0/var/run/dropbear.1.pid\0-p\00022\0' /usr/sbin/dropbear
+	sp 4247 mwan3rtmon '/bin/sh\0/usr/sbin/mwan3rtmon\0' /bin/busybox
+	sp 4248 nft 'nft\0-f\0/etc/nftables.conf\0' /usr/sbin/nft
+	sp 4249 vi 'vi\0/tmp/nftd\0' /bin/busybox
+	live --no-report >"$L/names.txt"; rc=$?
+	expect "dropbeard, nftd and mwan3rtmond from a deleted file are IOC backdoor-proc" '[ $rc = 1 ] && grep -A1 "IOC  *backdoor-proc  *4243" "$L/names.txt" | grep -q "comm=dropbeard" && grep -A1 "IOC  *backdoor-proc  *4244" "$L/names.txt" | grep -q "comm=nftd" && grep -A1 "IOC  *backdoor-proc  *4245" "$L/names.txt" | grep -q "comm=mwan3rtmond"'
+	expect "dropbear, mwan3rtmon, nft and vi on /tmp/nftd are not backdoor-proc" '! grep -qE "backdoor-proc  *424[6-9]" "$L/names.txt"'
+	rm -r "$L"/proc/424[3-9] "$L"/tmp/dropbeard* "$L"/tmp/nftd* "$L"/tmp/mwan3rtmond*
 	# Processes that only name a server, the shell's address or a path of the malware are
 	# not the malware (issues 7 and 20): REVIEW, or INFO for a block, and never stopped.
 	# Only --check runs here: these numbers are not processes of the chroot.

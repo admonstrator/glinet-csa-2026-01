@@ -156,17 +156,33 @@ SHELL_RE="170\\.39\\.226\\.|/tmp/f([ ;|>]|\$)"
 #                             /usr/bin/monitord, run /bin/ulogd with it
 #   /bin/ulogd                compiled Lua, reports the device to a server whose name
 #                             imitates AdGuard or OpenWrt and fetches a second program
-#   ujaild                    that second program, run from a deleted file in /tmp
+#   ujaild                    that second program, run as /usr/sbin/<name> from a deleted
+#                             /tmp/<name>. The server picks the program and its name by the
+#                             CPU type the loader reports: ujaild (aarch64), dropbeard (mips,
+#                             little-endian), nftd (mips, big-endian), mwan3rtmond (armv7l).
+#                             RemoteToHome got all four from the server and has seen only
+#                             ujaild on a router (its repository, 30 November 2026). Each
+#                             is the name of a program of OpenWrt with a d added (ujail,
+#                             dropbear, nft, mwan3rtmon): /usr/sbin/dropbear, without the d,
+#                             is the router's own SSH server.
 #   lib/upgrade/keep.d/netifd /bin/ulogd and /etc/init.d/urandom_seed are appended, so a
 #                             firmware update carries it over (post 78 of topic 73056)
+# The extra lines stand before the script's own functions, so any call of the changed
+# urandom_seed runs them, whatever its argument: procd calls it twice at every boot (boot,
+# then running), and one call of "enabled" with the loader stopped brought back the loader
+# and, 30 seconds later, the second stage (RemoteToHome, 30 November 2026). This script
+# never calls it.
 # Findings of this family have a kind that starts with "backdoor-". --fix leaves them
 # alone: the second stage runs in memory only and runs any command, writes any file and
 # opens a proxy for its server, so what was done with it cannot be listed, and a
 # "cleaned" would promise more than a script can keep. The answer is a reflash.
-BD_RE='monitord|/bin/ulogd|ujaild|adguardns|adsanalypro|lede-openproject|adxinsight|openwrt-project'
+# The second stage's names. check_procs has them written out as well: a case pattern
+# cannot take its alternatives from a variable.
+BD_STAGE_RE='ujaild|dropbeard|nftd|mwan3rtmond'
+BD_RE="monitord|/bin/ulogd|$BD_STAGE_RE|adguardns|adsanalypro|lede-openproject|adxinsight|openwrt-project"
 # Its lines in a list of files a firmware update keeps: whole paths, not /etc/ulogd.conf of
 # the real ulogd (review of 2.54)
-BD_KEEP_RE='(^|[[:space:]])(/bin/ulogd|/usr/bin/monitord|/etc/init\.d/urandom_seed|/[^[:space:]]*ujaild[^[:space:]]*)/?([[:space:]]|$)'
+BD_KEEP_RE="(^|[[:space:]])(/bin/ulogd|/usr/bin/monitord|/etc/init\\.d/urandom_seed|/[^[:space:]]*($BD_STAGE_RE)[^[:space:]]*)/?([[:space:]]|\$)"
 # Server names decoded from both variants of the loader (ehidle, acs; RemoteToHome in all
 # 49 of its copies: cdn.adguardns.com/.org, cdn.lede-openproject.org, cdn.adxinsight.com,
 # cdn.openwrt-project.org) and from both builds of the second stage (RemoteToHome:
@@ -193,7 +209,8 @@ e009cb771c52c66f5899151345b11aa2d1cc5e64147ade8059413d09b2ed5c87'
 # /tmp/ujaild). Unlike the loader it is the same program on many devices: on the 49
 # routers of five models that RemoteToHome checked it had one of these two hashes
 # (6,815,892 bytes on 42, 6,750,356 bytes on 7). Another hash does not clear a process:
-# the name alone is the indicator.
+# the name alone is the indicator. For dropbeard, nftd and mwan3rtmond no hash of the
+# program is known, only of the encrypted download.
 BD_STAGE_SHAS='311b5767e7d63e7dbdc1476c36608b8d7ef729c8bbcc64ded63b9470396351d6
 53736d5db721a358bec5b9ddf6056df73b36fc5330300342c42f866a05191432'
 # Names that stand in clear text in the loader although its strings are hidden
@@ -1112,13 +1129,13 @@ check_markers() {
 }
 
 # Does a script on stdin start the older backdoor, not only name it? A command that runs
-# monitord, ulogd or ujaild, that hands the loader to lua or monitord, or that copies the
-# loader or lua to monitord, as the changed urandom_seed does. Comments, kill, killall,
-# rm and lines that block its names do not count.
+# monitord, ulogd or the second stage (BD_STAGE_RE), that hands the loader to lua or
+# monitord, or that copies the loader or lua to monitord, as the changed urandom_seed does.
+# Comments, kill, killall, rm and lines that block its names do not count.
 bd_runs_in() {
 	local c
 	active_in | writes >"$TMP/bdrun"
-	ran <"$TMP/bdrun" | grep -qE '(^|/)(monitord|ulogd|ujaild)$' && return 0
+	ran <"$TMP/bdrun" | grep -qE "(^|/)(monitord|ulogd|$BD_STAGE_RE)\$" && return 0
 	# the command decides, as ran finds it behind setsid, env, procd's "command" and the
 	# like: "lua /bin/ulogd" starts the loader, "rm -f /usr/bin/monitord /bin/ulogd" names
 	# both and starts nothing. Only the few lines that name the loader are looked at.
@@ -2048,9 +2065,15 @@ check_procs() {
 		# The older backdoor's process: by its name, its program or the program its command
 		# line starts, or lua or monitord handed the loader (/var/run/monitord.pid). Not a
 		# command that only names them, as vi or tail on a log (review of 2.55).
+		# The second stage under each of its four names (those of BD_STAGE_RE, written out),
+		# and only the whole name: dropbear without the final d is the router's own SSH
+		# server, and mwan3rtmon and nft are programs of OpenWrt too.
 		k=${cmd%% *}
 		case "$comm|$exe|${k##*/}|${k##*/} $cmd" in
-		monitord\|* | ujaild\|* | *\|*/monitord\|* | *\|*/ujaild\|* | *\|*/monitord' (deleted)|'* | *\|*/ujaild' (deleted)|'* | *\|monitord\|* | *\|ujaild\|* | *'|lua'*' '*monitord.pid* | *'|monitord '*monitord.pid*)
+		monitord\|* | ujaild\|* | *\|*/monitord\|* | *\|*/ujaild\|* | *\|*/monitord' (deleted)|'* | *\|*/ujaild' (deleted)|'* | *\|monitord\|* | *\|ujaild\|* | *'|lua'*' '*monitord.pid* | *'|monitord '*monitord.pid* | \
+		dropbeard\|* | *\|*/dropbeard\|* | *\|*/dropbeard' (deleted)|'* | *\|dropbeard\|* | \
+		nftd\|* | *\|*/nftd\|* | *\|*/nftd' (deleted)|'* | *\|nftd\|* | \
+		mwan3rtmond\|* | *\|*/mwan3rtmond\|* | *\|*/mwan3rtmond' (deleted)|'* | *\|mwan3rtmond\|*)
 			# the program the kernel runs, up to 64 MiB as for other deleted programs
 			sha=
 			[ "$(cat "$d/exe" 2>/dev/null | wc -c)" -le 67108864 ] && sha=$(sha256sum "$d/exe" 2>/dev/null | cut -c1-64)
@@ -3217,6 +3240,10 @@ recommend() {
 		say "     internet. Known server names, to block in your network: adguardns.com, adguardns.org,"
 		say "     adsanalypro.com, lede-openproject.org, adxinsight.com, openwrt-project.org. Other"
 		say "     variants may use others."
+		say "   - Do not run /etc/init.d/urandom_seed, with any argument (enabled, running or another):"
+		say "     every call runs the backdoor's lines, and brings a stopped backdoor back. To stop it"
+		say "     before the reinstall, first copy /rom/etc/init.d/urandom_seed over it, then end"
+		say "     monitord and the second stage (ujaild, dropbeard, nftd or mwan3rtmond, by CPU type)."
 		say "   - It may have been there for months: treat every password and key on it as copied."
 	fi
 	if has_ioc lookup-bad; then
