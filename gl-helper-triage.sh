@@ -205,14 +205,20 @@ c1f79858041d096d7a7dc6837385fdae4670d77dfaa101ea31040d64e96574b4
 af500b2a912c75ae08c96c3cff70339eb8b05365e34b577f7067547236e97abc
 2a020364b1f993b542254db0053ff91248b3efa0dd728b1fa73facaa7e646272
 e009cb771c52c66f5899151345b11aa2d1cc5e64147ade8059413d09b2ed5c87'
-# The second stage ujaild, as the kernel holds it (/proc/<pid>/exe, run from a deleted
-# /tmp/ujaild). Unlike the loader it is the same program on many devices: on the 49
-# routers of five models that RemoteToHome checked it had one of these two hashes
-# (6,815,892 bytes on 42, 6,750,356 bytes on 7). Another hash does not clear a process:
-# the name alone is the indicator. For dropbeard, nftd and mwan3rtmond no hash of the
-# program is known, only of the encrypted download.
+# The second stage, as the kernel holds it (/proc/<pid>/exe, run from a deleted
+# /tmp/<name>). Unlike the loader it is the same program on many devices: on the 49
+# routers of five models that RemoteToHome checked, ujaild had one of the first two hashes
+# (6,815,892 bytes on 42, 6,750,356 bytes on 7). The other six are dropbeard, nftd and
+# mwan3rtmond in the same two builds, as RemoteToHome got them from the servers on
+# 30 November 2026. Another hash does not clear a process: the name alone is the indicator.
 BD_STAGE_SHAS='311b5767e7d63e7dbdc1476c36608b8d7ef729c8bbcc64ded63b9470396351d6
-53736d5db721a358bec5b9ddf6056df73b36fc5330300342c42f866a05191432'
+53736d5db721a358bec5b9ddf6056df73b36fc5330300342c42f866a05191432
+8b82de563ab5d15c43e8663ba5d0103f31580676e627074a992eee48cac43020
+6edd6cfa430d62f25a31425414210e4cb28701b6f734da2849f5ab635f8d70bd
+36d6184afa43cce0ecd6fcefbc557a2ccdd16af71813a851bb07f9b5dee52f1b
+1f09fd3d5c5ce8c7105533487b525cd77681bb28ca5b6535210454c15569d3ec
+7e336e2d295fad83eb86fde1197de3ec5e16d6ba3b61973aec3bcf90c8cc8a68
+b696bd3f7a0d6fc4203486849afd3fa22edc7346e58505c5ab3661e60eb55430'
 # Marks of the second stage that do not depend on its name or its build: three of its
 # strings (/proc/gl-hw-info/, /etc/glversion and https://up.ad), encrypted with a key that
 # is the same in every copy, stand as this hex text in all eight programs RemoteToHome got
@@ -2100,7 +2106,7 @@ check_procs() {
 			sha=
 			[ "$(cat "$d/exe" 2>/dev/null | wc -c)" -le 67108864 ] && sha=$(sha256sum "$d/exe" 2>/dev/null | cut -c1-64)
 			known=
-			[ -n "$sha" ] && printf '%s\n' "$BD_STAGE_SHAS" | grep -qxF "$sha" && known=" known second stage, the same program as on other reported devices (sha256 $sha):"
+			[ -n "$sha" ] && printf '%s\n' "$BD_STAGE_SHAS" | grep -qxF "$sha" && known=" known second stage, a program the backdoor's servers hand out (sha256 $sha):"
 			add IOC backdoor-proc "$pid" "older backdoor:$known comm=$comm started $(proc_start "$pid") exe=$exe cmd=$cmd"
 			continue ;;
 		esac
@@ -2117,7 +2123,7 @@ check_procs() {
 			k=$(exe_kind "$d")
 			case $k in
 			stage\ *)
-				add IOC backdoor-proc "$pid" "older backdoor: known second stage under another name, the same program as on other reported devices (sha256 ${k#stage }): comm=$comm started $(proc_start "$pid") exe=$exe cmd=$cmd"
+				add IOC backdoor-proc "$pid" "older backdoor: known second stage under another name, a program the backdoor's servers hand out (sha256 ${k#stage }): comm=$comm started $(proc_start "$pid") exe=$exe cmd=$cmd"
 				continue ;;
 			marks\ *)
 				add IOC backdoor-proc "$pid" "older backdoor: second stage under another name, by the marks in its program (sha256 ${k#marks }): comm=$comm started $(proc_start "$pid") exe=$exe cmd=$cmd"

@@ -266,8 +266,8 @@ only. The script reports as `IOC`, with a kind that starts with `backdoor-`:
   the final `d`, is the router's own SSH server. The second stage runs from a deleted
   file, so the script fingerprints the copy the kernel holds: for `ujaild` on
   RemoteToHome's 49 routers of five models it was one of two programs, and a match is noted
-  as the known second stage. For the other three no fingerprint of the program is known,
-  only of the encrypted download.
+  as the known second stage. Since RemoteToHome got all eight programs from the servers
+  (four names in two builds), the script knows the fingerprints of the other three as well.
   A different fingerprint does not clear the process. Under another name the second stage
   counts by its marks: three of its strings, encrypted with a key that is the same in every
   copy, stand as the same hex text in all eight programs RemoteToHome got from the servers
