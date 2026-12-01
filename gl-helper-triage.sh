@@ -213,6 +213,14 @@ e009cb771c52c66f5899151345b11aa2d1cc5e64147ade8059413d09b2ed5c87'
 # program is known, only of the encrypted download.
 BD_STAGE_SHAS='311b5767e7d63e7dbdc1476c36608b8d7ef729c8bbcc64ded63b9470396351d6
 53736d5db721a358bec5b9ddf6056df73b36fc5330300342c42f866a05191432'
+# Marks of the second stage that do not depend on its name or its build: three of its
+# strings (/proc/gl-hw-info/, /etc/glversion and https://up.ad), encrypted with a key that
+# is the same in every copy, stand as this hex text in all eight programs RemoteToHome got
+# from the servers, four names in two builds (issue 24). A program that holds two of them is
+# the second stage. Searched only in programs the kernel runs: this script holds them too.
+BD_STAGE_MARKS='0329bd5c9c72cd95433933c6dfe3a8089d
+033cbb50d03ac68f0b233782d9e3
+442dbb438c6785d61b216a8ad2'
 # Names that stand in clear text in the loader although its strings are hidden
 BD_ULOGD_NAMES='get_mac_form_proc|get_ddns_form_proc|ret_pts_num|domain_table'
 # A line that blocks such a name instead of using it: a hosts entry to a null address, or
@@ -1950,10 +1958,23 @@ proc_start() {
 	date -u -d "@$((bt + tk / 100))" '+%Y-%m-%d %H:%M:%S UTC' 2>/dev/null
 }
 
+# Whether a program holds at least two of the second stage's marks. Each mark is searched on
+# its own: busybox grep -o gives one match per line, and Go keeps its strings side by side
+# without a break between them. Read through cat: the process can end meanwhile.
+stage_marked() {
+	local m n=0
+	for m in $BD_STAGE_MARKS; do
+		cat "$1" 2>/dev/null | tr '\000' '\n' | grep -qF "$m" && n=$((n + 1))
+		[ "$n" -ge 2 ] && return 0
+	done
+	return 1
+}
+
 # What a running program is, read from the file the kernel runs (/proc/<pid>/exe, up to
 # 64 MiB, so also from a deleted file): "stage <sha256>" for the older backdoor's second
-# stage, "glh <sha256>" for gl-helper or its downloader, known by a fingerprint or by the
-# text of their packer; nothing for anything else (issue 25).
+# stage, "marks <sha256>" for a program with the second stage's marks, "glh <sha256>" for
+# gl-helper or its downloader, known by a fingerprint or by the text of their packer;
+# nothing for anything else (issue 25).
 exe_kind() {
 	local sha
 	[ "$(cat "$1/exe" 2>/dev/null | wc -c)" -le 67108864 ] || return 0
@@ -1961,7 +1982,8 @@ exe_kind() {
 	[ -n "$sha" ] || return 0
 	if printf '%s\n' "$BD_STAGE_SHAS" | grep -qxF "$sha"; then echo "stage $sha"
 	elif printf '%s\n' "$GLH_SHAS" | grep -qxF "$sha"; then echo "glh $sha"
-	elif strs "$1/exe" | grep -qF "$GLH_PACKER"; then echo "glh $sha"; fi
+	elif strs "$1/exe" | grep -qF "$GLH_PACKER"; then echo "glh $sha"
+	elif stage_marked "$1/exe"; then echo "marks $sha"; fi
 	return 0
 }
 
@@ -2017,7 +2039,7 @@ check_procs() {
 	: >"$TMP/sockets"
 	: >"$TMP/exes"
 	: >"$TMP/pidtick"
-	local d f pid exe comm cmd sha known prog u named k
+	local d f pid exe comm cmd sha known prog u named k ds
 	for d in /proc/[0-9]*; do
 		pid=${d#/proc/}
 		[ "$pid" = $$ ] && continue
@@ -2084,8 +2106,8 @@ check_procs() {
 		esac
 		# The same programs under other names (issue 25): a file that the marker check found by
 		# the packer of gl-helper, and a program from a deleted file or a RAM disk that is one
-		# of them by its fingerprint or its packer. Its name and its command line can be
-		# anything the operator chose.
+		# of them by its fingerprint, its packer or the second stage's marks. Its name and its
+		# command line can be anything the operator chose.
 		if [ -n "$exe" ] && grep -qF "IOC${TAB}marker${TAB}${exe}${TAB}" "$FIND"; then
 			ioc_proc "$pid" "runs a file of the malware: started $(proc_start "$pid") comm=$comm exe=$exe cmd=$cmd"
 			continue
@@ -2096,6 +2118,9 @@ check_procs() {
 			case $k in
 			stage\ *)
 				add IOC backdoor-proc "$pid" "older backdoor: known second stage under another name, the same program as on other reported devices (sha256 ${k#stage }): comm=$comm started $(proc_start "$pid") exe=$exe cmd=$cmd"
+				continue ;;
+			marks\ *)
+				add IOC backdoor-proc "$pid" "older backdoor: second stage under another name, by the marks in its program (sha256 ${k#marks }): comm=$comm started $(proc_start "$pid") exe=$exe cmd=$cmd"
 				continue ;;
 			glh\ *)
 				ioc_proc "$pid" "gl-helper or its downloader under another name (sha256 ${k#glh }): started $(proc_start "$pid") comm=$comm exe=$exe cmd=$cmd"
@@ -2134,7 +2159,16 @@ check_procs() {
 			continue
 		fi
 		case "$exe" in
-		*' (deleted)') add REVIEW deleted-exe "$pid" "running from deleted binary: comm=$comm exe=$exe" ;;
+		*' (deleted)')
+			# The second stage carries __DAEMON_STAGE in its environment, set by the Go library
+			# that sends it to the background (issue 24). Other Go programs can carry it too, so
+			# it only adds a note. Only whether it is there is read: an environment can hold
+			# passwords, and nothing of it is shown or sent. The note stands before comm=: the
+			# report reads the path from exe= to the end.
+			ds=
+			cat "$d/environ" 2>/dev/null | tr '\000' '\n' | grep -q '^__DAEMON_STAGE=' &&
+				ds=" (its environment holds __DAEMON_STAGE, as that of the older backdoor's second stage does)"
+			add REVIEW deleted-exe "$pid" "running from deleted binary$ds: comm=$comm exe=$exe" ;;
 		/*) printf '%s\t%s\n' "$exe" "$pid" >>"$TMP/exes" ;;
 		esac
 	done

@@ -268,7 +268,12 @@ only. The script reports as `IOC`, with a kind that starts with `backdoor-`:
   RemoteToHome's 49 routers of five models it was one of two programs, and a match is noted
   as the known second stage. For the other three no fingerprint of the program is known,
   only of the encrypted download.
-  A different fingerprint does not clear the process,
+  A different fingerprint does not clear the process. Under another name the second stage
+  counts by its marks: three of its strings, encrypted with a key that is the same in every
+  copy, stand as the same hex text in all eight programs RemoteToHome got from the servers
+  (`0329bd5c9c72cd95433933c6dfe3a8089d`, `033cbb50d03ac68f0b233782d9e3`,
+  `442dbb438c6785d61b216a8ad2`). A program from a deleted file or a RAM disk that holds two
+  of them is `backdoor-proc` as well,
 - compiled Lua anywhere in the overlay that no package installed: with the loader's
   function names in it, it is the loader under another name (`backdoor-file`), otherwise
   `REVIEW lua-bytecode`. The firmware keeps its own compiled Lua in the read-only image,
@@ -335,7 +340,10 @@ traces are gone, and a clean result does not show that a device was never compro
 
 It also lists other overlay changes as `REVIEW` for a human to judge: new or modified
 binaries, new init scripts, `authorized_keys`, extra uid 0 accounts, hidden files and
-processes running from deleted binaries.
+processes running from deleted binaries. When such a process has `__DAEMON_STAGE` in its
+environment, as the second stage of the older backdoor has, the finding says so. Other Go
+programs can have it too, so it stays `REVIEW`. The script reads only whether the variable
+is there: nothing else of the environment is shown or reported.
 
 Since 2.60 the [fingerprint check](lookup.md) can ask the community list about the files
 listed for review. A file it knows as malware becomes `IOC lookup-bad`: the verdict is

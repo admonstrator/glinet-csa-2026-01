@@ -1604,6 +1604,28 @@ if [ -n "$BB" ] && file -L "$BB" | grep -q 'statically linked'; then
 	expect "a packed program from a deleted file, from /tmp and from a file found by its packer is IOC process" '(for n in 5041 5042 5043; do grep -q "IOC  *process  *$n" "$L/procs5.txt" || exit 1; done) && grep -q "IOC  *marker  */etc/glinet/.cache/sysd" "$L/procs5.txt"'
 	expect "another program from a deleted file stays REVIEW deleted-exe" 'grep -q "REVIEW  *deleted-exe  *5044" "$L/procs5.txt" && ! grep -q "IOC  *process  *5044" "$L/procs5.txt"'
 	rm -r "$L"/proc/504? "$L/etc/glinet"; rm -f "$L/tmp/kworker (deleted)" "$L/tmp/dnsmasq2" "$L/tmp/plain (deleted)"
+	# The older backdoor's second stage under another name: two of its three marks make it
+	# IOC backdoor-proc. busybox must find both also when they stand side by side in one
+	# line, as Go keeps its strings. One mark alone is not enough. __DAEMON_STAGE in the
+	# environment of a program from a deleted file adds a note before comm=, and nothing
+	# else of the environment is shown or reported.
+	M1=0329bd5c9c72cd95433933c6dfe3a8089d M2=033cbb50d03ac68f0b233782d9e3 M3=442dbb438c6785d61b216a8ad2
+	{ printf '\177ELF'; head -c 2000 /dev/zero | tr '\0' x; printf 'go%s%s.so' $M1 $M3; } >"$L/tmp/kthreadd (deleted)"
+	{ printf '\177ELF\0%s\0' $M2; head -c 100 /dev/zero; printf '%s\0' $M3; } >"$L/tmp/sysmon"
+	printf '\177ELF one mark %s' $M1 >"$L/tmp/onemark (deleted)"; printf '\177ELF another program' >"$L/tmp/plain (deleted)"
+	fp 5061 kthreadd 'kthreadd\0'; ln -sfn "/tmp/kthreadd (deleted)" "$L/proc/5061/exe"
+	fp 5062 sysmon 'sysmon\0'; ln -sfn /tmp/sysmon "$L/proc/5062/exe"
+	fp 5063 onemark 'onemark\0'; ln -sfn "/tmp/onemark (deleted)" "$L/proc/5063/exe"
+	printf 'PATH=/bin\0__DAEMON_STAGE=1\0SECRET_TOKEN=hunter2\0' >"$L/proc/5063/environ"
+	fp 5064 plain 'plain\0'; ln -sfn "/tmp/plain (deleted)" "$L/proc/5064/exe"; printf 'PATH=/bin\0' >"$L/proc/5064/environ"
+	live --no-report >"$L/procs7.txt"; live --show-report >"$L/show7.txt"
+	grep -E -A1 '^ +(IOC|REVIEW) +[a-z-]+ +506' "$L/procs7.txt"
+	expect "two marks side by side in one line, and two split by NUL in /tmp, are IOC backdoor-proc" 'for n in 5061 5062; do grep -A1 "IOC  *backdoor-proc  *$n" "$L/procs7.txt" | grep -q "second stage under another name, by the marks in its program" || exit 1; done'
+	expect "one mark alone stays REVIEW deleted-exe" 'grep -q "REVIEW  *deleted-exe  *5063" "$L/procs7.txt" && ! grep -q "backdoor-proc  *5063" "$L/procs7.txt"'
+	expect "__DAEMON_STAGE adds a note before comm=, exe= stays at the end" 'grep -A1 "REVIEW  *deleted-exe  *5063" "$L/procs7.txt" | grep -q "running from deleted binary (its environment holds __DAEMON_STAGE, as that of the older backdoor.s second stage does): comm=onemark exe=/tmp/onemark (deleted)\$"'
+	expect "without __DAEMON_STAGE there is no note" 'grep -A1 "REVIEW  *deleted-exe  *5064" "$L/procs7.txt" | grep -q "running from deleted binary: comm=plain" && ! grep -A1 "deleted-exe  *5064" "$L/procs7.txt" | grep -q __DAEMON_STAGE'
+	expect "nothing else of the environment reaches the screen or the report" '! grep -q "hunter2\|SECRET_TOKEN\|PATH=/bin" "$L/procs7.txt" "$L/show7.txt" && grep -q "__DAEMON_STAGE" "$L/show7.txt"'
+	rm -r "$L"/proc/506?; rm -f "$L/tmp/kthreadd (deleted)" "$L/tmp/sysmon" "$L/tmp/onemark (deleted)" "$L/tmp/plain (deleted)"
 	# The report keeps the owner's lines and names, and says so in bold before it asks
 	mkdir -p "$L/etc"; printf '/etc/glinet/.cache/gl-helper &\niptables -t nat -A PREROUTING -p tcp --dport 2222 -j DNAT --to 192.168.8.50:22\niptables -I FORWARD -s 192.168.8.60 -d 65.20.71.131 -j DROP\niptables -t nat -A PREROUTING -d 127.0.0.1 -j DNAT --to-destination 127.0.0.1\nexit 0\n' >"$L/etc/rc.local"
 	{ printf 'root:x:0:0:root:/root:/bin/ash\njsmith-admin:x:0:0::/root:/bin/ash\n'; for n in 1 2 3 4 5 6 7 8; do printf 'zz%s:x:0:0::/root:/bin/ash\n' "$n"; done; } >"$L/etc/passwd"
@@ -2018,12 +2040,14 @@ EOF
 	# answer under each of the two findings (review of 2.61)
 	printf '\177ELF one more program' >"$KL/tmp/uj (deleted)"; mkdir -p "$KL/proc/1"; printf 'init\0' >"$KL/proc/1/cmdline"
 	for p in 6001 6002; do mkdir -p "$KL/proc/$p"; echo uj >"$KL/proc/$p/comm"; printf 'uj\0' >"$KL/proc/$p/cmdline"; ln -s '/tmp/uj (deleted)' "$KL/proc/$p/exe"; done
+	printf '__DAEMON_STAGE=1\0' >"$KL/proc/6001/environ"
 	cp "$KS/table" "$K/table.keep"; echo "$(sha256sum <"$KL/tmp/uj (deleted)" | cut -c1-64) known_bad" >>"$KS/table"
 	lk --lookup >"$K/twice.txt"; rc=$?
 	sed -n '/^== Fingerprint check/,/^== GoodCloud/p' "$K/twice.txt" | grep -E 'files listed|known|KNOWN|deleted'
 	asked=$(grep -o "whether the [0-9]* files listed for review below" "$K/twice.txt" | grep -o "[0-9][0-9]*")
 	summed=$(grep "Each answer stands under its finding below" "$K/twice.txt" | grep -o "[0-9][0-9]* [a-z]" | awk '{ s += $1 } END { print s + 0 }')
 	expect "two programs from one deleted file: asked and counted once, KNOWN BAD once, the answer under both findings" '[ $rc = 1 ] && [ -n "$asked" ] && [ "$asked" = "$summed" ] && [ "$(grep -c "KNOWN BAD      deleted-exe" "$K/twice.txt")" = 1 ] && (for p in 6001 6002; do [ "$(under "$K/twice.txt" "$(grep "^   REVIEW   deleted-exe     $p" "$K/twice.txt" | head -n 1)")" = "community list: known malware" ] || exit 1; done)'
+	expect "the note of __DAEMON_STAGE leaves the path the check names as it is" 'grep "KNOWN BAD      deleted-exe" "$K/twice.txt" | grep -q "/tmp/uj (deleted)\$" && ! grep "KNOWN BAD      deleted-exe" "$K/twice.txt" | grep -q "environment"'
 	cp "$K/table.keep" "$KS/table"; rm -rf "${KL:?}/proc"; rm -f "$KL/tmp/uj (deleted)"
 	# over HTTPS busybox's own wget is never used: it takes any certificate (review of 2.60)
 	# app.gl-i.net is this machine here, where nothing listens on 443: a broken test sends nothing out
