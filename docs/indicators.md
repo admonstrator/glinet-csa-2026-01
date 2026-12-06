@@ -105,7 +105,7 @@ This script also detects:
 - a link in a tool directory that the firmware does not have, for example a new
   `/usr/bin/netstat` (`REVIEW`),
 - scripts in `/etc/udhcpc.user.d`, which the router runs on every DHCP event (`REVIEW`),
-- a file `/tmp/.lp` (`REVIEW`): a command the attacker sent on November 20 tried to end a
+- a file `/tmp/.lp` (`REVIEW`): a command sent to devices on November 20 tried to end a
   program of that name along with the remote shell. None has been seen on a device so far
   ([RemoteToHome](https://github.com/RemoteToHome-io/gl-security-incident-2026)),
 - files `/tmp/rc.local.bak`, `/tmp/.bt`, `/tmp/.wl`, `/tmp/.p` and `/tmp/.r` (`REVIEW`,
@@ -114,8 +114,9 @@ This script also detects:
 - the name `gl-inet.top` in `/etc/rtty_conf`, and a fetch from it as above. It is in the
   malware's helper as a fallback server (`gl-inet.top:8899`), so it counts like the two
   addresses,
-- connections to the attacker's server that are attempted but not answered: the server
-  was suspended on November 21, so a shell loop that still runs never gets through,
+- connections to `170.39.226.0/24` that are attempted but not answered: the server was
+  suspended on November 21, so a shell loop that still runs never gets through. They are
+  judged like open ones (see [Running processes](#running-processes)),
 - Tailscale from the [community Tailscale updater](https://github.com/Admonstrator/glinet-tailscale-updater)
   is not counted as a change (`INFO updater-file`). The script recognizes it without
   running it: the uncompressed build by its version string (`tiny.by.admon`), the
@@ -158,17 +159,46 @@ RemoteToHome read the code of the GoodCloud client taken from that router
 `iptables` command without checking it. It reports that this runs whether or not
 AstroWarp is enabled, and that the same code is in the 4.8.4 beta for the GL-AXT1800 and
 in GL-MT3000 4.11.0. GL.iNet has not confirmed this analysis. See
-[RemoteToHome's write-up](https://github.com/RemoteToHome-io/gl-security-incident-2026/blob/main/docs/router-reverse-shell.md). GL.iNet staff [recommends checking for it](https://forum.gl-inet.com/t/quickly-check-if-your-router-is-under-attack/73070/32)
-and says to treat a router with such a shell as compromised. The script reports as `IOC`:
+[RemoteToHome's write-up](https://github.com/RemoteToHome-io/gl-security-incident-2026/blob/main/docs/router-reverse-shell.md). GL.iNet staff [recommended checking for it](https://forum.gl-inet.com/t/quickly-check-if-your-router-is-under-attack/73070/32)
+and said to treat a router with such a shell as compromised. Up to 2.62 the script
+reported the shell's processes, its pipe and its connections as `IOC`.
 
-- these processes, with the time they started. A process that names the address or
-  `/tmp/f` counts only when it is built like the reported shell: `nc`, `netcat` or
-  `socat`, `mkfifo`, `sh -i`, or `cat /tmp/f`. An owner's `tcpdump` or `grep` for the
-  address is `REVIEW` and is not stopped (since 2.53, [#7](https://github.com/admonstrator/glinet-csa-2026-01/issues/7)),
-- open connections to `170.39.226.0/24`,
-- the pipe `/tmp/f`. It stays after the shell was stopped and only goes away at a
-  restart, so it shows that the shell ran since the last boot. Its time is when data
-  last went through it. `--fix` removes it after the archive is written.
+On December 4, 2026 GL.iNet wrote in its post
+[GoodCloud Security Incident: Timeline and Update](https://www.gl-inet.com/en-us/blogs/blog/goodcloud-security-incident-timeline-and-update-2026-12-04)
+that outbound connections to `170.39.226.219`, reverse shells included, between
+2026-11-20 19:13 and 2026-11-21 12:57 UTC, TCP from the device to port 5088,
+30000-46005, 50000 or 50001, were its own investigation and remediation (port 5088 was
+device repair), and: "This confirmation applies only to the activity identified by these
+details." The start of about 21:40 UTC measured above lies in that window. Since 2.63
+the script judges the shell by these details, and never reports it as `IOC`:
+
+- The shell's processes are judged as one shell: by the earliest start among them, and
+  by every address of `170.39.226.0/24` and every port on their command lines. A process
+  that names the address or `/tmp/f` belongs to the shell only when it is built like the
+  reported one: `nc`, `netcat` or `socat`, `mkfifo`, `sh -i`, or `cat /tmp/f`. When the
+  earliest start lies in GL.iNet's window (the minute 12:57 counts in full) and every
+  address is `170.39.226.219` with a port of its list, each process is
+  `INFO glinet-investigation`, "GL.iNet investigation, safe", with its start. A command
+  line without a port does not count against it. Such a shell still tries to reach the
+  address until a restart ends it. Otherwise each process is `REVIEW` and says why: a
+  start before or after the window, a start that cannot be read or a clock that was not
+  set, another port, another address of the network. An owner's `tcpdump` or `grep` for
+  the address is `REVIEW` as before and is not stopped (since 2.53, [#7](https://github.com/admonstrator/glinet-csa-2026-01/issues/7)).
+- A connection to `170.39.226.0/24`, open or attempted, follows the process that holds
+  it: `INFO glinet-investigation` when that is GL.iNet's shell and the connection goes to
+  `170.39.226.219` on a port of the list, `REVIEW` otherwise.
+- The pipe `/tmp/f` stays after the shell was stopped and only goes away at a restart,
+  so it shows that a shell ran since the last boot. Its time is when data last went
+  through it. It is `INFO glinet-investigation` when that time lies in GL.iNet's window,
+  or when a running shell of GL.iNet's uses it (the loop makes the pipe anew, so its time
+  can be recent), and `REVIEW` otherwise.
+
+None of these counts for a verdict. `--fix` ends and removes none of them, and none is in
+the report's list of findings or in the result code. A device with GL.iNet's shell and
+nothing else gets the clean verdict, with a line under it that GL.iNet says the shell
+was its own. The report still carries the shell's earliest start, its ports and the
+time of its pipe, at either level (`shell_started`, `shell_ports`, `pipe_time`, see
+[anonymous-report.md](anonymous-report.md)). No option moves the window or the ports.
 
 `/etc/mp_ip_mapping_info` is the state file that the cloud handler writes at the end of
 each run. The attack's message leaves it empty, and the file stays after a restart while
@@ -195,8 +225,10 @@ date".
 This trace and the firewall rule only show that a crafted command ran. With nothing
 else found, the verdict is `ATTACKED`, not `INFECTED`: a forum user recovered one such
 message from the memory of the cloud client on a GL-BE9300, and it only listed the
-malware's folders and sent the listing to the attacker's server. Other devices got a
-remote shell through the same handler. What ran on a given device cannot be determined
+malware's folders and sent the listing to a server. On other devices the command that
+opened the remote shell came through the same handler. GL.iNet says the shells that match
+the details above were its own investigation; of the state file and the rule its post
+says nothing, so both keep their level. What ran on a given device cannot be determined
 afterward, so the advice on keys and passwords is the same. `--fix` has nothing to
 remove for it and leaves the file in place.
 
@@ -326,12 +358,14 @@ with exit 3.
 From the running rules the report prints the ones that redirect traffic (`DNAT`,
 `REDIRECT` and the chain `SDWAN_IP_MAPPING`). The complete rule set (`iptables-save`,
 `nft list ruleset`) goes into the evidence archive. A rule in `SDWAN_IP_MAPPING` that
-redirects `127.0.0.1` to `127.0.0.1` is what the command of the user-reported remote
-shell leaves behind; the script reports it as `IOC` and `--fix` deletes it.
+redirects `127.0.0.1` to `127.0.0.1` is what a crafted command from the cloud leaves
+behind: the command that opened the user-reported remote shell began with it. The script
+reports it as `IOC` and `--fix` deletes it.
 
 The process and rule checks show what is running **right now**. `/tmp` is RAM: after a restart these
 traces are gone, and a clean result does not show that a device was never compromised.
-`--fix` stops the processes. It cannot tell what started them.
+`--fix` stops the malware's processes, never the remote shell's (since 2.63). It cannot
+tell what started them.
 
 It also lists other overlay changes as `REVIEW` for a human to judge: new or modified
 binaries, new init scripts, `authorized_keys`, extra uid 0 accounts, hidden files and

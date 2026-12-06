@@ -16,8 +16,14 @@ The report contains:
 - script version, platform, model, firmware version, time of the check and uptime,
 - the number of findings per label, and the kind and path of each `IOC` and `PERSIST`
   finding,
-- whether GL.iNet's quick check hit, and for the remote shell its start time, the remote
-  port and the time of its pipe,
+- whether GL.iNet's quick check hit, and for the remote shell to `170.39.226.0/24` the
+  earliest start of its processes (`shell_started`), the remote ports of its command lines
+  and connections (`shell_ports`) and the time of its pipe `/tmp/f` (`pipe_time`). Since
+  2.63 these are filled whether the shell is GL.iNet's investigation (`INFO`) or outside
+  it (`REVIEW`), see [indicators.md](indicators.md#running-processes). The shell is no
+  longer among the `IOC` and `PERSIST` findings; a trace outside GL.iNet's window is among
+  the `REVIEW` items below. These three fields alone are no trace. Up to 2.62 they came
+  only from a shell reported as `IOC`,
 - for the implant's own files and for replaced system tools the SHA-256, the size and two
   times: when the file was last written (mtime) and when its entry last changed on the
   device (ctime). The first can be set back with `touch`, the second cannot, so the two
@@ -53,7 +59,7 @@ When indicators were found, it also contains what the attacker left, as text:
   when they do) the lines that are not in the firmware image, up to 20 per file. From the lists of files a firmware update keeps, only the
   lines that name the implant.
 - the rules of the firewall chain `SDWAN_IP_MAPPING`, which the reported attack writes to,
-- the command lines of the implant's and the remote shell's processes.
+- the command lines of the implant's processes (up to 2.62 also of the remote shell's).
 
 **Your own lines in those files are part of this**, for example a line you added to
 `rc.local` or the crontab. Before it asks, the script says how many such lines the report

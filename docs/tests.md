@@ -57,3 +57,7 @@ Since 2.55 the script takes these only when they are an address on this machine,
 `http://127.0.0.1:1@host/` names no other host), and `GL_TRIAGE_ATTACK_UNTIL` only
 when it moves the end of the attack's window later (a year from 2100 on): a value set on
 a device can neither send the report somewhere else nor make a trace count less.
+GL.iNet's window for the remote shell (since 2.63) is taken from no variable at all: the
+tests give the shell's processes their start through the boot time in a `/proc/stat` of
+the chroot and the start tick in `/proc/<pid>/stat`, and the pipe `/tmp/f` its time with
+`touch`.

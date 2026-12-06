@@ -35,6 +35,11 @@ Part of the [gl-helper triage script](../README.md).
   replaced a whole directory, the base image's files in it are not listed as removed. A
   file whose mode or owner changed but not its content is not listed (`chmod 4755
   /bin/busybox` does not show).
+- Whether a remote shell to `170.39.226.219` was GL.iNet's investigation is judged only by
+  what GL.iNet's post of December 4, 2026 gives: the address, the ports and the time
+  (since 2.63). The start of a process is reckoned from the device's clock as it is now,
+  so a clock that is set wrong moves it. A shell that matches is called safe on GL.iNet's
+  word; the script cannot tell who ran it.
 - The script cannot see anything outside the device, such as changes on an attached
   computer or on the cloud account.
 - The [fingerprint check](lookup.md) (since 2.60) knows only what the community list
