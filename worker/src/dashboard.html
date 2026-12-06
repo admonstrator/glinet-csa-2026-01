@@ -1398,6 +1398,8 @@ function revGroups(rows) {
 let REVALL = new Map(), showOnce = false;
 // the button that marks or unmarks a finding; used in the block and in each report
 function markButton(g, cell) {
+  // a remote shell is never marked safe: it has its own cards (a mark made before stays removable)
+  if (/^(glinet-shell|remote-shell)$/.test(g.kind) && !LABELS[g.kind + ' ' + g.path]) return el('span', 'no mark: see the shell cards', 'dim');
   if (labelState(g) === 'known') return el('span', 'no mark needed', 'dim');
   if (labelState(g) === 'suggested') {
     // a yes marks exactly the fingerprints the suggestion was made for, with its reason

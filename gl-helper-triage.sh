@@ -147,7 +147,7 @@ GLI_PORTS='5088 30000-46005 50000 50001'
 # and what that text says of it
 GLI_SAYS="GL.iNet confirmed as its investigation only connections to $SHELL_IP from 2026-11-20 19:13 to 2026-11-21 12:57 UTC, to port 5088, 30000-46005, 50000 or 50001 (its post of 4 December 2026)"
 GLI_PROB='probably GL.iNet'"'"'s investigation:'
-GLI_FITS="It lies within what GL.iNet confirmed on 4 December 2026 as its own investigation: connections to $SHELL_IP from 2026-11-20 19:13 to 2026-11-21 12:57 UTC, port 5088, 30000-46005, 50000 or 50001. Not proof: the script cannot see who was at the other end"
+GLI_FITS="The shell matches what GL.iNet confirmed on 4 December 2026 as its own investigation: connections to $SHELL_IP from 2026-11-20 19:13 to 2026-11-21 12:57 UTC, port 5088, 30000-46005, 50000 or 50001. Not proof: the script cannot see who was at the other end"
 # Three reports, the same address with a different port each. Connections are matched
 # against the whole /24 in case the other end moves.
 SHELL_NET='170.39.226.'
