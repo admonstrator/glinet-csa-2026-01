@@ -3885,7 +3885,7 @@ build_report() {
 	# review_items carries them), since 2.63: the earliest start of its
 	# processes, the ports of their command lines and of the connections they hold (not of
 	# another program's connection to the same network), the time of its pipe. It is in no
-	# list of findings and in no result code.
+	# list of findings; in the result code it is ps, cs or pp (see result_link).
 	started=$(cut -f2 "$TMP/shellprocs" 2>/dev/null | grep '^[0-9]' | sort | head -n 1)
 	ports=$({ cut -f4 "$TMP/shellprocs" | shell_addrs | cut -d' ' -f2; cat "$TMP/shellports"; } 2>/dev/null |
 		grep -E '^[0-9]{1,5}$' | sort -un | head -n 10 | tr '\n' ',' | sed 's/,$//')
@@ -4544,7 +4544,8 @@ cloud_advice() {
 # The eight others hold 40 bits:
 #    7  this script's version (the number after "2.")
 #    2  0 unknown device, 1 router, 2 KVM
-#   24  one per kind of finding, in the order of RESULT_KINDS (two are spare)
+#   24  one per kind of finding, in the order of RESULT_KINDS (two are spare; ps, pp and cs
+#       see below)
 #    2  GoodCloud: 0 not known, 1 on, 2 off
 #    1  restarted since the attacks began
 #    2  --fix: 0 not run, 1 done, 2 incomplete
@@ -4561,8 +4562,13 @@ cloud_advice() {
 # in the code tells this device from another of its kind, or names its owner. The code
 # stands after "#", a part of the address a browser does not send. The page holds the
 # same tables; the worker's tests compare them, and the tests here read every code back.
-# pp, ps and cs (the remote shell's pipe, process and connection) come only from versions
-# before 2.63: since then the shell is no IOC. They keep their place in the tables.
+# ps, pp and cs were the remote shell's process, pipe and connection, each IOC, up to 2.62.
+# Since 2.63 the shell is listed for review, never IOC, and the same three say what is left
+# of it: ps a shell outside what GL.iNet confirmed still runs (REVIEW remote-shell, a
+# process or a connection), cs one that matches GL.iNet's details still runs (REVIEW
+# glinet-shell), pp no shell runs, but the pipe /tmp/f of one is left (either kind; only
+# without ps and cs). ps and cs can both be set. The page reads them by the version in the
+# code. Their place in the tables stays.
 RESULT_URL=https://csa.gl-i.net/
 loopback_url "${GL_TRIAGE_RESULT_URL:-}" && RESULT_URL=$GL_TRIAGE_RESULT_URL
 RESULT_CODES='marker=mk applet-hijack=ah persist-ref=pr keep-ref=kr cron-ref=cr ssh-key=sk rtty-server=rt pipe=pp fw-rule=fw cloud-command=cc installer-trace=it backdoor-init=bi backdoor-file=bf backdoor-keep=bk backdoor-host=bh backdoor-proc=bp persistence=pe process-quick=pq process-shell=ps process-implant=pi connection-shell=cs connection-malware=cm vendor-cleanup=vc'
@@ -4581,7 +4587,17 @@ result_link() {
 			if (!(x in c) || (c[x] in seen)) next
 			seen[c[x]] = 1
 			out = out " " c[x]
-		} END { print out }' "$FIND" 2>/dev/null)
+		}
+		# the remote shell, listed for review (since 2.63): a process (a pid) or a
+		# connection (address:port) still runs, or only the pipe is left
+		$1 == "REVIEW" && $3 == "/tmp/f" && ($2 == "remote-shell" || $2 == "glinet-shell") { pipe = 1; next }
+		$1 == "REVIEW" && $2 == "remote-shell" { run["ps"] = 1 }
+		$1 == "REVIEW" && $2 == "glinet-shell" { run["cs"] = 1 }
+		END {
+			if (pipe && !("ps" in run) && !("cs" in run)) run["pp"] = 1
+			for (x in run) if (!(x in seen)) out = out " " x
+			print out
+		}' "$FIND" 2>/dev/null)
 	rv=0; [ "$(count REVIEW)" -gt 0 ] && rv=1
 	has_ioc lookup-bad && rv=2
 	FIND=$now
