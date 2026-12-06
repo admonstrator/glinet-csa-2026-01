@@ -38,9 +38,17 @@ Part of the [gl-helper triage script](../README.md).
 - Whether a remote shell to `170.39.226.219` was GL.iNet's investigation is judged only by
   what GL.iNet's post of December 4, 2026 gives: the address, the ports and the time
   (since 2.63). The start of a process is reckoned from the device's clock as it is now,
-  so a clock that is set wrong moves it. A process that such a loop started is judged with
-  the loop, whenever it started; its parent is read from `/proc`. A shell that matches is
-  called safe on GL.iNet's word; the script cannot tell who ran it.
+  so a clock that is set wrong moves it. Only the loop's own processes (its `cat`, its
+  `sh -i`, its `nc`) are judged with the loop, whenever they started, so an `nc` that
+  the loop started again after the window still counts as GL.iNet's while it only tries
+  to connect; a process sent through the loop's interactive shell is judged by its own
+  start. Parents are read from `/proc`: a process whose parent cannot be read, or that
+  runs under a program that is no shell (`timeout`, `nohup`), is judged on its own. A
+  loop that runs from a script file names nothing itself, so while its `nc` is being
+  started again it is `REVIEW` for that run. Which program listens or connects is read
+  from the command line of `nc`, `ncat`, `netcat`, `telnet` and `socat`; other programs
+  (`telnetd`, `dropbear`) that run under the shell are not judged as part of it. A shell
+  that matches is called safe on GL.iNet's word; the script cannot tell who ran it.
 - The script cannot see anything outside the device, such as changes on an attached
   computer or on the cloud account.
 - The [fingerprint check](lookup.md) (since 2.60) knows only what the community list

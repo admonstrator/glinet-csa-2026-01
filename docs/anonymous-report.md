@@ -16,12 +16,17 @@ The report contains:
 - script version, platform, model, firmware version, time of the check and uptime,
 - the number of findings per label, and the kind and path of each `IOC` and `PERSIST`
   finding,
-- whether GL.iNet's quick check hit, and for the remote shell to `170.39.226.0/24` the
-  earliest start of its processes (`shell_started`), the remote ports on their command
-  lines and of the connections those processes hold (`shell_ports`; not the port of
-  another program's connection to that network) and the time of its pipe `/tmp/f`
-  (`pipe_time`). Since 2.63 these are filled whether the shell is GL.iNet's investigation
-  (`INFO`) or outside it (`REVIEW`), see [indicators.md](indicators.md#running-processes).
+- whether GL.iNet's quick check hit, and for the remote shell: the earliest start among
+  the processes that name `170.39.226.0/24` or the pipe `/tmp/f` (`shell_started`). That
+  is one start for all of them, GL.iNet's and any other together: a shell outside
+  GL.iNet's details that started later next to GL.iNet's loop does not show in it, only
+  in its item for review below. The ports of `170.39.226.0/24` on their command lines and
+  of the connections to that network held by them or by any process below them
+  (`shell_ports`; not the port of another program's connection to that network). A shell
+  over `/tmp/f` that names no address of that network gives a start and no port. And the
+  time of the pipe `/tmp/f` (`pipe_time`). Since 2.63 these are filled whether the shell
+  is GL.iNet's investigation (`INFO`) or outside it (`REVIEW`), see
+  [indicators.md](indicators.md#running-processes).
   The shell is no longer among the `IOC` and `PERSIST` findings. Every trace of it that
   is outside GL.iNet's details is among the `REVIEW` items below, with the kind
   `remote-shell`: a process by its kind alone, the pipe as `/tmp/f`, a connection by its

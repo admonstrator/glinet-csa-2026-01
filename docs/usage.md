@@ -44,7 +44,8 @@ Findings are labeled:
 - `REVIEW`: unusual change. Archived and reported, never modified. The one exception is
   the malware's own lines in `/etc/firewall.user` and `/etc/firewall.d` (see [Firewall](indicators.md#firewall)).
   `remote-shell` is a trace of the remote shell to `170.39.226.0/24` outside what GL.iNet
-  says was its investigation, with the reason (since 2.63).
+  says was its investigation, with the reason (since 2.63). While such a shell still
+  runs, a line under the verdict and a step under "Next steps" say so, with any verdict.
 - `INFO`: context, for example files installed by a package. `glinet-investigation` is the
   remote shell to `170.39.226.219` that GL.iNet says was its own investigation, "GL.iNet
   investigation, safe" (since 2.63, see [Running processes](indicators.md#running-processes)).

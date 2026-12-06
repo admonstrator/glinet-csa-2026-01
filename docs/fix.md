@@ -53,7 +53,9 @@ in `files/NOT-COPIED.txt` instead of copying what lies outside (since 2.55). `RE
 firewall's start script, see step 6), and neither are `INFO` items. So since 2.63
 `--fix` ends and removes nothing of the remote shell to `170.39.226.0/24`, neither
 GL.iNet's investigation nor a trace outside it (see [Running processes](indicators.md#running-processes)).
-Up to 2.62 it ended the shell and removed its pipe `/tmp/f`. Also untouched is the
+Up to 2.62 it ended the shell and removed its pipe `/tmp/f`. A shell outside GL.iNet's
+details that still runs gets a line under the verdict and a step under "Next steps": the
+archive `--fix` made keeps its processes, and a restart ends it. Also untouched is the
 [older backdoor](indicators.md#the-older-backdoor-urandom_seed--ulogd): with only that on the device
 `--fix` changes nothing and exits 1, with both it removes the gl-helper indicators and
 exits 3.
