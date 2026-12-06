@@ -600,8 +600,8 @@ tr.few td { color: var(--text-2); } tr.few td b { font-weight: 600; }
 
     <!-- Overview -->
     <section class="card" data-card="total"><div class="ch"><h2>All checked devices</h2></div><div class="about" hidden><p>Every device in this selection, split four ways: traces of the attack of 20 November only, the older backdoor only, both, or no known trace. The four parts add up to the whole.</p><p>“No known traces” is not proof that a device was never hit: a restart ends a running shell, and firmware with GL.iNet’s cleanup removes the known traces at its first start.</p><p>Follows every filter but the result filter. Click a part to see its reports.</p></div><div class="cb"></div></section>
-    <section class="card kpi" data-card="hit"><div class="ch"><h2>Devices with traces</h2></div><div class="about" hidden><p>Devices with known traces of the attack of 20 November, by what was found. “Command only”: a command from the cloud ran, nothing else was found.</p><p>The older backdoor adds nothing to this number: its own line counts it apart. A device with the older backdoor and traces of 20 November counts here for those traces. With the result filter on “Older backdoor”, the card counts the devices with the backdoor instead.</p><p>Click the number to see these reports.</p></div><div class="cb"></div></section>
-    <section class="card kpi" data-card="shell"><div class="ch"><h2>Remote shell still running</h2></div><div class="about" hidden><p>A remote shell that was running during the check: the attacker was connected at that moment.</p></div><div class="cb"></div></section>
+    <section class="card kpi" data-card="hit"><div class="ch"><h2>Devices with traces</h2></div><div class="about" hidden><p>Devices with known traces of the attack of 20 November, by what was found. “Command only”: a command from the cloud ran, nothing else was found.</p><p>A remote shell to 170.39.226.x within the times and ports GL.iNet confirmed as its own investigation (20 November 19:13 to 21 November 12:57 UTC) is no trace and does not count here. The device counts for what else it has.</p><p>The older backdoor adds nothing to this number: its own line counts it apart. A device with the older backdoor and traces of 20 November counts here for those traces. With the result filter on “Older backdoor”, the card counts the devices with the backdoor instead.</p><p>Click the number to see these reports.</p></div><div class="cb"></div></section>
+    <section class="card kpi" data-card="shell"><div class="ch"><h2>Remote shell still running</h2></div><div class="about" hidden><p>A remote shell to 170.39.226.x that was running during the check, outside the times and ports GL.iNet confirmed as its own investigation. Shells within them are GL.iNet’s and are not counted.</p></div><div class="cb"></div></section>
     <section class="card kpi" data-card="back"><div class="ch"><h2>Comes back after a restart</h2></div><div class="about" hidden><p>An autostart entry (rc.local, crontab, an init script) or the list of files a firmware update keeps points to the malware.</p></div><div class="cb"></div></section>
     <section class="card kpi" data-card="restart"><div class="ch"><h2>Restarted since 20 Nov</h2></div><div class="about" hidden><p>A restart wipes the memory, and with it a running shell and its pipe. A device that looks clean after a restart proves little.</p></div><div class="cb"></div></section>
     <section class="card kpi" data-card="gc"><div class="ch"><h2>Hit with GoodCloud on</h2></div><div class="about" hidden><p>Share of devices with traces among those with GoodCloud on, and off. The setting at the check, not during the attack: many switched it off afterwards.</p></div><div class="cb"></div></section>
@@ -616,7 +616,7 @@ tr.few td { color: var(--text-2); } tr.few td b { font-weight: 600; }
     </section>
     <section class="card" data-card="going">
       <div class="ch"><h2>Is it still going on</h2></div>
-      <div class="about" hidden><p>The newest signs of the attack in this selection. New attacks would move the first two; the last two show whether the shells of 20 November are still being fed. Times are UTC.</p></div>
+      <div class="about" hidden><p>The newest signs of the attack in this selection. New attacks would move the first two; the last two show whether remote shells are still being fed. Shells within the times and ports GL.iNet confirmed as its own investigation are left out. Times are UTC.</p></div>
       <div class="cb"><div class="grid kpis2 wide" id="ongoing"></div><p class="peak" id="ongoingNote"></p></div>
     </section>
     <section class="card" data-card="course">
@@ -680,12 +680,12 @@ tr.few td { color: var(--text-2); } tr.few td b { font-weight: 600; }
     </section>
     <section class="card" data-card="ports">
       <div class="ch"><h2>Ports of the remote shells</h2></div>
-      <div class="about" hidden><p>Every shell used its own port on the attacker’s server. One tick per shell.</p></div>
+      <div class="about" hidden><p>Every shell used its own port on 170.39.226.x. GL.iNet says the connections to 170.39.226.219 from 20 November 19:13 to 21 November 12:57 UTC to port 5088, 30000–46005, 50000 or 50001 were its own investigation and repair, port 5088 for device repair: within those times these are GL.iNet’s ports. One tick per shell, GL.iNet’s included.</p><p>Follows every filter but the result filter.</p></div>
       <div class="cb"><div class="strip" id="strip"></div><div class="stripaxis" id="stripAxis"></div><p class="peak" id="portNote"></p></div>
     </section>
     <section class="card" data-card="left">
-      <div class="ch"><h2>What the attacker ran and left</h2></div>
-      <div class="about" hidden><p>Identical lines are grouped. Port numbers are replaced by “PORT” for grouping.</p></div>
+      <div class="ch"><h2>What ran and what was left</h2></div>
+      <div class="about" hidden><p>Identical lines are grouped. Port numbers are replaced by “PORT” for grouping.</p><p>The commands include those of remote shells to 170.39.226.x. GL.iNet says the shells within its confirmed times and ports were its own investigation.</p></div>
       <div class="cb"><div class="leftcols" id="left"></div></div>
     </section>
 
@@ -775,14 +775,17 @@ const KIND = {
   'marker': 'Malware files on the device', 'applet-hijack': 'System tool replaced', 'persist-ref': 'Autostart entry starts the malware',
   'keep-ref': 'Survives a firmware update', 'persistence': 'rc.local or crontab changed', 'process implant': 'Malware process running',
   'process remote-shell': 'Remote shell running', 'process quick-check': 'GL.iNet’s crond indicator running', 'process replaced-tool': 'Replaced tool running',
-  'pipe': 'Remote shell’s pipe left behind', 'connection': 'Open connection to the attacker', 'fw-rule': 'Firewall rule left by the attack',
+  'pipe': 'Remote shell’s pipe left behind', 'connection': 'Connection to 170.39.226.x or a malware server', 'fw-rule': 'Firewall rule left by the attack',
   'installer-trace': 'Installer was at work (netstat link)', 'lua-bytecode': 'Compiled Lua in the overlay',
   'cloud-command': 'Command from the cloud ran (trace survives a restart)', 'cron-ref': 'Running crontab starts the malware',
   'rtty-server': 'Remote terminal set to the attacker’s server', 'ssh-key': 'SSH key added by the malware',
   'backdoor-init': 'Older backdoor: init script changed', 'backdoor-file': 'Older backdoor: its files', 'backdoor-keep': 'Older backdoor: survives an update',
   'backdoor-host': 'Older backdoor: server named', 'backdoor-proc': 'Older backdoor: running',
+  'glinet-investigation': 'GL.iNet investigation, safe',
 };
 
+// What GL.iNet said in its post of 4 December 2026, for the texts below
+const GL_SAYS = 'GL.iNet says the connections to 170.39.226.219 from 20 November 19:13 to 21 November 12:57 UTC, to port 5088, 30000–46005, 50000 or 50001, reverse shells included, were its own investigation and repair (port 5088: device repair). ';
 const BD = 'Not the attack of 20 November: an older backdoor that users of GL.iNet’s forum found, on some devices since 2025. ';
 const WHY = {
   'installer-trace': 'A netstat link to busybox that was made on or after 20 November. The reports show it on KVMs, always made on the evening of the attack, on some next to the malware’s files and on others with nothing else left. The malware’s installer was at work on the device; its files may have been removed since.',
@@ -801,15 +804,17 @@ const WHY = {
   'keep-ref': 'The list of files that a firmware update keeps names the malware’s paths. An update with “keep settings” would carry the malware over.',
   'persistence': 'rc.local or the root crontab differs from the firmware image but does not point to the malware. Often the owner’s own change; it counts as “persistence”, not as a known trace.',
   'process implant': 'A program started from one of the malware’s paths was running during the check.',
-  'process remote-shell': 'A root shell connected to the attacker’s server was running: a loop that pipes /bin/sh through /tmp/f and nc to 170.39.226.x. The attacker can type commands on the device.',
+  'process remote-shell': 'A root shell to 170.39.226.x was running: a loop that pipes /bin/sh through /tmp/f and nc. Whoever is at the other end can type commands on the device. ' + GL_SAYS + 'A shell within those times and ports shows as GL.iNet’s and is no trace; one listed here is outside them, or has no time.',
   'process quick-check': 'The process GL.iNet named in its forum check was running: crond -i /tmp/.log.',
   'process replaced-tool': 'A system tool that had been swapped for another program was running.',
-  'pipe': '/tmp/f is the named pipe the remote shell talks through. It stays until the next restart, so it shows that the shell ran since the last boot, even when it is no longer running.',
-  'connection': 'An open TCP connection to 170.39.226.0/24, the network of the server the remote shells connect to.',
+  'pipe': '/tmp/f is the named pipe the remote shell talks through. It stays until the next restart, so it shows that the shell ran since the last boot, even when it is no longer running. It goes with its shell: when that is GL.iNet’s investigation, so is the pipe.',
+  'connection': 'An open TCP connection, or one being tried, to 170.39.226.0/24, the network the remote shells connect to, or to a server of the malware. A connection of a shell that is GL.iNet’s investigation is no trace.',
+  'glinet-investigation': GL_SAYS + 'A remote shell to 170.39.226.x whose earliest start lies in that time and whose ports are all on that list, or that has no start time and whose pipe was last written then, is GL.iNet’s: no trace of the attack. Script 2.63 and later shows it as INFO; for reports of older scripts the dashboard judges it from the shell’s start, ports and pipe time. Other shells to 170.39.226.x stay traces; script 2.63 lists them for review.',
   'fw-rule': 'nat:SDWAN_IP_MAPPING is a chain in the NAT table of the firewall. GL.iNet’s cloud client fills it for the AstroWarp / SD-WAN IP mapping. The attack came in as a made-up “address” for such a rule, which the client passed to the shell unchecked. The leftover rule that maps 127.0.0.1 to 127.0.0.1 shows that the injected command ran. RemoteToHome found this by reading the client’s code; GL.iNet has not confirmed it.',
 };
 const FIELD_WHY = {
   'Device ID': 'The same ID on two reports means the same device. It is made from a hash of a hardware address and a secret that only the server knows, so it cannot be turned back into that address.',
+  'Remote shell started': 'The earliest start among the shell’s processes. ' + GL_SAYS,
   'Shell pipe, last data': 'Time on /tmp/f: the last moment data went through the remote shell.',
   'Cloud handler first ran': 'The time /etc/mp_ip_mapping_info was created: the first call since the file last did not exist. Sent only where the filesystem does not update access times (noatime).',
   'Cloud handler last ran': 'Time on /etc/mp_ip_mapping_info, the state file the cloud client rewrites each time it handles an IP mapping. The attack came through that handler. Normal on devices that use AstroWarp.',
@@ -847,6 +852,33 @@ const NOT_HIJACK = /^applet-hijack \/usr\/sbin\/tailscaled?$/;
 // script names every indicator it searches for
 const NOT_SELF = /^(backdoor-host|backdoor-init|persist-ref) \/\S*gl-helper-triage\.sh$/;
 const BD_FILE = /^\/(bin\/ulogd|usr\/bin\/monitord)$/;
+// GL.iNet's post "GoodCloud Security Incident: Timeline and Update" of 4 December 2026:
+// outbound connections, reverse shells included, to 170.39.226.219 between 2026-11-20 19:13
+// and 2026-11-21 12:57 UTC, device-initiated TCP to port 5088, 30000-46005, 50000 or 50001,
+// were its own investigation and repair. "This confirmation applies only to the activity
+// identified by these details." The minute 12:57 counts whole. A report names the network
+// (170.39.226.0/24) and the ports, not the host, so the host is not checked here.
+const GLINET_FROM = Date.parse('2026-11-20T19:13:00Z'), GLINET_UNTIL = Date.parse('2026-11-21T12:58:00Z');
+const GLINET_PORTS = [[5088, 5088], [30000, 46005], [50000, 50001]];
+// the findings of a remote shell to 170.39.226.x: its processes, its pipe, its connections
+const SHELL_FINDING = /^(process remote-shell|pipe \/tmp\/f|connection 170\.39\.226\.0\/24)$/;
+// The shell of a report, judged as a whole: GL.iNet's when its earliest start lies in that
+// window and every port is on that list (no port is fine), or, with no start, when its pipe
+// was last written in the window. A time that cannot be read lies outside.
+function glinetShell(r) {
+  const inside = (t) => t >= GLINET_FROM && t < GLINET_UNTIL, s = ts(r.shell_started);
+  if (!isNaN(s)) return inside(s) && [].concat(r.shell_ports || []).every((p) => GLINET_PORTS.some(([a, b]) => p >= a && p <= b));
+  return inside(ts(r.pipe_time));
+}
+// A report (ioc, findings and the shell's times) without the findings of a shell that is
+// GL.iNet's: gives the count of known traces and the findings that are left, and those that
+// went. The script counts each process and connection of a shell, so the shell is more of
+// the count than of the findings; what is left is at most the other findings of level IOC.
+function noGlinet(r) {
+  const findings = r.findings.filter((f) => !SHELL_FINDING.test(f)), gone = r.findings.filter((f) => SHELL_FINDING.test(f));
+  if (!gone.length || !glinetShell(r)) return { ioc: r.ioc, findings: r.findings, gone: [] };
+  return { ioc: Math.max(0, Math.min(r.ioc - gone.length, findings.filter((f) => kindOf(f) !== 'persistence').length)), findings, gone };
+}
 function shape(x) {
   const r = { files: [], persistence: [], fw_rules: [], commands: [], state_file_time: '', review_items: [], goodcloud: '', cloud_client: '', astrowarp: '', state_file_size: null, cloud_bound: '', rtty_ssh: '', rtty_web: '', note: '', state_file_first: '', vendor_cleanup: '', ...x.report };
   // script 2.16 and 2.17 took an updated Tailscale for a replaced system tool; not a trace
@@ -864,6 +896,16 @@ function shape(x) {
   if (!fresh && r.platform === 'openwrt' && r.astrowarp !== 'on' && (r.state_file_size === null || r.state_file_size === 0) && ts(r.state_file_time) >= ATTACK_FROM && !r.findings.some((f) => f.startsWith('cloud-command'))) {
     r.findings = [...r.findings, 'cloud-command /etc/mp_ip_mapping_info']; r.ioc += 1; r.derived = true;
   }
+  // A remote shell to 170.39.226.x within GL.iNet's times and ports was GL.iNet's own
+  // investigation, no trace of the attack: its findings leave the count, and glinet says so.
+  // Scripts from 2.63 on send no finding for such a shell, nor for one outside those times,
+  // which they list for review; they keep its times and ports. shellSeen: a shell to
+  // 170.39.226.x was seen, GL.iNet's or not (the figures count it).
+  const hadShell = r.findings.some((f) => SHELL_FINDING.test(f)), ng = noGlinet(r), tool = (/^(\d+)\.(\d+)/.exec(r.tool || '') || [0, 0, 0]).map(Number);
+  r.shellSeen = hadShell || !!(r.shell_started || r.pipe_time || r.shell_ports.length);
+  r.glinet = r.shellSeen && glinetShell(r);
+  r.shellReview = r.shellSeen && !hadShell && !r.glinet && (tool[1] > 2 || (tool[1] === 2 && tool[2] >= 63));
+  r.ioc = ng.ioc; r.findings = ng.findings; r.glinetFindings = ng.gone;
   // Remote SSH and web access are stored settings, "on" by default on many firmware
   // versions, and only in use while GoodCloud is on. With GoodCloud off they count as off.
   if (r.goodcloud === 'off') { if (r.rtty_ssh === 'on') r.rtty_ssh = 'off'; if (r.rtty_web === 'on') r.rtty_web = 'off'; }
@@ -890,32 +932,37 @@ function shape(x) {
   // a file whose written time is much older than its change on the device brought that
   // time along or had it set back (the installer can do that); then the change time counts
   const ftime = (f) => (f.ctime && lag(f) > LAG ? ts(f.ctime) : ts(f.mtime));
-  const times = [ts(r.shell_started), r.cmd ? ts(r.state_file_time) : NaN, ...r.files.filter((f) => r.ioc === 0 || !BD_FILE.test(f.path)).map(ftime)].filter((n) => !isNaN(n));
+  // the start of a shell that is no trace (GL.iNet's, or listed for review) is no time of one
+  const shellT = r.glinet || r.shellReview ? NaN : ts(r.shell_started);
+  const times = [shellT, r.cmd ? ts(r.state_file_time) : NaN, ...r.files.filter((f) => r.ioc === 0 || !BD_FILE.test(f.path)).map(ftime)].filter((n) => !isNaN(n));
   // the newest time on a trace, the state file of a cloud command included. latestW takes the
   // written time of files only: a firmware update that keeps the settings puts the files back
   // and gives them a new change time.
   const sf = r.findings.some((f) => f.startsWith('cloud-command')) ? ts(r.state_file_time) : NaN, newest = (l) => { l = l.filter((n) => !isNaN(n)); return l.length ? Math.max(...l) : NaN; };
   r.latest = newest([...times, sf]);
-  r.latestW = newest([ts(r.shell_started), sf, ...r.files.filter((f) => r.ioc === 0 || !BD_FILE.test(f.path)).map((f) => ts(f.mtime))]);
+  r.latestW = newest([shellT, sf, ...r.files.filter((f) => r.ioc === 0 || !BD_FILE.test(f.path)).map((f) => ts(f.mtime))]);
   r.first = times.length ? Math.min(...times) : NaN;
   r.story = story(r);
-  r.hay = [r.model, r.platform, r.firmware, r.tool, r.dev, r.findings.join(' '), r.shell_ports.join(' '), r.files.map((f) => f.path + ' ' + f.sha256).join(' '), r.commands.join(' '), r.fw_rules.join(' '), r.review_items.map((i) => i.kind + ' ' + i.path + ' ' + i.sha256).join(' '), r.persistence.map((p) => p.path + ' ' + p.lines.join(' ')).join(' ')].join(' ').toLowerCase();
+  r.hay = [r.model, r.platform, r.firmware, r.tool, r.dev, r.findings.join(' '), r.glinet ? 'glinet-investigation ' + r.glinetFindings.join(' ') : '', r.shell_ports.join(' '), r.files.map((f) => f.path + ' ' + f.sha256).join(' '), r.commands.join(' '), r.fw_rules.join(' '), r.review_items.map((i) => i.kind + ' ' + i.path + ' ' + i.sha256).join(' '), r.persistence.map((p) => p.path + ' ' + p.lines.join(' ')).join(' ')].join(' ').toLowerCase();
   return r;
 }
 function story(r) {
-  if (r.ioc === 0 && !r.bd) return 'Nothing known found.';
-  const s = [];
+  // a remote shell that is no trace: GL.iNet's, or (script 2.63 on) one outside its times, listed for review
+  const g = r.glinet ? 'GL.iNet investigation, safe: a remote shell to 170.39.226.x within the times and ports GL.iNet confirmed as its own.'
+    : r.shellReview ? 'A remote shell to 170.39.226.x outside GL.iNet’s confirmed times and ports was listed for review.' : '';
+  if (r.ioc === 0 && !r.bd) return g ? g + ' Nothing else known found.' : 'Nothing known found.';
+  const s = [], none = r.glinet ? ' No malware and no other remote shell found.' : ' No remote shell or malware found.';
   if (r.bd) s.push(r.kinds.includes('backdoor-proc') ? 'Older backdoor (urandom_seed/ulogd) on the device and running.' : 'Older backdoor (urandom_seed/ulogd) on the device.');
-  if (r.ioc === 0) return s.join(' ');
+  if (r.ioc === 0) return [...s, g].filter(Boolean).join(' ');
   if (r.cmd && r.kinds.includes('installer-trace')) s.push('The malware’s installer was at work (netstat link made during the attack). Its files are not there now.');
-  else if (r.cmd) s.push(r.kinds.includes('fw-rule') ? 'A command from the cloud ran. No remote shell or malware found.' : 'A command from the cloud ran, seen after a restart. No remote shell or malware found.');
+  else if (r.cmd) s.push((r.kinds.includes('fw-rule') ? 'A command from the cloud ran.' : 'A command from the cloud ran, seen after a restart.') + none);
   if (r.kinds.includes('process remote-shell')) s.push(`Remote shell running${r.shell_ports.length ? ' on port ' + r.shell_ports.join(', ') : ''}.`);
   else if (r.kinds.includes('pipe')) s.push('Remote shell ran since the last restart, not running now.');
   if (r.kinds.includes('marker')) s.push(r.kinds.includes('process implant') ? 'gl-helper malware on the device and running.' : 'gl-helper malware files on the device.');
   if (r.kinds.includes('applet-hijack')) s.push('A system tool was replaced.');
   if (r.kinds.includes('persist-ref') || r.kinds.includes('keep-ref')) s.push('Starts again after a restart.');
   if (r.kinds.includes('process quick-check')) s.push('GL.iNet’s crond indicator is running.');
-  return s.join(' ') || 'Known traces found.';
+  return [s.join(' ') || 'Known traces found.', g].filter(Boolean).join(' ');
 }
 const count = (rows, key) => { const m = new Map(); for (const r of rows) for (const v of [].concat(key(r))) if (v) m.set(v, (m.get(v) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(b[0])); };
 
@@ -1512,8 +1559,10 @@ function markUnusual() {
 
 // How an attack ran, from the times in the reports: the middle value of each, in order.
 function course(hit) {
-  const marks = [['Remote shell started', hit.map((r) => ts(r.shell_started))], ['Malware files written', hit.map((r) => (r.files.length ? Math.min(...r.files.map((f) => ts(f.mtime)).filter((n) => n > ATTACK - 45 * DAY)) : NaN))],
-    ['Last data through the shell', hit.map((r) => ts(r.pipe_time))], ['Cloud handler last ran', hit.map((r) => ts(r.state_file_time))], ['Device checked', hit.map((r) => (isFinite(r.first) ? ts(r.checked_at) : NaN))]]
+  // the times of a shell only where it is a trace: not GL.iNet's investigation
+  const sh = hit.filter((r) => r.shell);
+  const marks = [['Remote shell started', sh.map((r) => ts(r.shell_started))], ['Malware files written', hit.map((r) => (r.files.length ? Math.min(...r.files.map((f) => ts(f.mtime)).filter((n) => n > ATTACK - 45 * DAY)) : NaN))],
+    ['Last data through the shell', sh.map((r) => ts(r.pipe_time))], ['Cloud handler last ran', hit.map((r) => ts(r.state_file_time))], ['Device checked', hit.map((r) => (isFinite(r.first) ? ts(r.checked_at) : NaN))]]
     .map(([name, list]) => ({ name, t: median(list), n: list.filter((x) => isFinite(x)).length })).filter((m) => isFinite(m.t)).sort((a, b) => a.t - b.t);
   const ol = $('course'); ol.replaceChildren();
   // events along a rail from left to right, each with its time and how many devices it
@@ -1522,10 +1571,10 @@ function course(hit) {
     if (i) { const g = el('li', null, 'conn'); g.append(el('span', '+ ' + dur(m.t - marks[i - 1].t))); ol.append(g); }
     const li = el('li', null, 'step'); li.append(el('i'), el('b', m.name), el('span', fmt(m.t).replace(' ', '\n'), 't'), el('small', m.n === 1 ? '1 device' : m.n + ' devices')); ol.append(li);
   });
-  const active = median(hit.map((r) => ts(r.pipe_time) - ts(r.shell_started)).filter((d) => d >= 0)), found = median(hit.map((r) => ts(r.checked_at) - r.first).filter((d) => d >= 0));
+  const active = median(sh.map((r) => ts(r.pipe_time) - ts(r.shell_started)).filter((d) => d >= 0)), found = median(hit.map((r) => ts(r.checked_at) - r.first).filter((d) => d >= 0));
   $('courseSub').textContent = marks.length ? 'The middle value of each time across the devices in this selection, from left to right. Times are UTC.' : 'No report with times in this selection (needs script 2.2 or newer).';
   $('courseNone').textContent = $('courseSub').textContent; $('courseNone').hidden = marks.length > 0; $('course').closest('.courseBox').hidden = !marks.length;
-  $('courseStats').replaceChildren(kpi('Attacker active for', dur(active), null, 'From the start of the shell to the last data through it.'), kpi('Found after', dur(found), null, 'From the first trace to the check that reported it.'));
+  $('courseStats').replaceChildren(kpi('Shell active for', dur(active), null, 'From the start of the shell to the last data through it.'), kpi('Found after', dur(found), null, 'From the first trace to the check that reported it.'));
 }
 // Bars that only show a number, not a filter: [name, bar length 0..1, number, small text, thin]
 function bars(node, list, empty) {
@@ -1543,10 +1592,11 @@ function bars(node, list, empty) {
 function ongoing(base, hit) {
   const newest = Math.max(...all.map((r) => r.recv)), max = (a) => (a.length ? Math.max(...a) : NaN), ago = (t) => (isFinite(t) ? dur(newest - t) + ' before the newest report' : '');
   const cmd = base.filter((r) => r.kinds.includes('cloud-command')).map((r) => ts(r.state_file_time)).filter(isFinite), lastCmd = max(cmd);
-  const sh = hit.map((r) => ts(r.shell_started)).filter(isFinite), lastSh = max(sh);
+  // shells that are traces only: GL.iNet's investigation is left out
+  const sh = hit.filter((r) => r.shell).map((r) => ts(r.shell_started)).filter(isFinite), lastSh = max(sh);
   const run = hit.filter((r) => r.kinds.includes('process remote-shell')), fed = run.filter((r) => { const d = ts(r.checked_at) - ts(r.pipe_time); return d > -5 * 60000 && d < 10 * 60000; }), lastFed = max(fed.map((r) => ts(r.checked_at)));
   // the beat: over every report, also the folded ones, the gaps between pipe times of one device
-  const byDev = new Map(); for (const r of all) if (r.dev && isFinite(ts(r.pipe_time))) (byDev.get(r.dev) || byDev.set(r.dev, new Set()).get(r.dev)).add(ts(r.pipe_time));
+  const byDev = new Map(); for (const r of all) if (r.dev && r.shell && isFinite(ts(r.pipe_time))) (byDev.get(r.dev) || byDev.set(r.dev, new Set()).get(r.dev)).add(ts(r.pipe_time));
   const gaps = []; for (const [d, set] of byDev) { const t = [...set].sort((a, b) => a - b); for (let i = 1; i < t.length; i++) { const g = Math.round((t[i] - t[i - 1]) / 1000); if (g > 0 && g < 3600) gaps.push([d, g]); } }
   const beat = count(gaps, (g) => g[1])[0], on = beat ? new Set(gaps.filter((g) => Math.abs(g[1] - beat[0]) <= 5 || Math.abs(g[1] % beat[0]) <= 5).map((g) => g[0])).size : 0;
   $('ongoing').replaceChildren(
@@ -1554,7 +1604,7 @@ function ongoing(base, hit) {
     kpi('Last remote shell started', fmt(lastSh), null, sh.length ? `${ago(lastSh)}. Of ${sh.length} shells with a start time.` : 'No report with a shell start in this selection.'),
     kpi('Shells that still got data', fed.length, 'of ' + run.length + ' running', fed.length ? `Their pipe was written less than 10 minutes before the check. Last such check: ${fmt(lastFed)}.` : 'No running shell with a recent write to its pipe.'),
     kpi('Data arrives every', beat && on >= 3 ? beat[0] + ' s' : '–', beat && on >= 3 ? `on ${on} devices` : '', beat && on >= 3 ? 'The time between two writes to the pipe, on devices that reported more than once. A steady beat means the other end still sends.' : 'Needs three devices with a running shell that reported more than once.'));
-  $('ongoingNote').textContent = isFinite(lastCmd) && fed.length ? 'No newer command does not mean it is over: the shells opened on 20 November stay open until the device restarts.' : '';
+  $('ongoingNote').textContent = isFinite(lastCmd) && fed.length ? 'No newer command does not mean it is over: a remote shell stays open until the device restarts.' : '';
 }
 // Routers by release series: the share with traces. "4.11: 0 of 250" is the kind of line
 // the grid of models hides.
@@ -1597,18 +1647,19 @@ function backdoor(base) {
 }
 // One tick per shell port. If later shells got higher ports, the server handed them out in
 // order and the span is a floor for how many connections it took; otherwise it says nothing.
-function ports(hit) {
-  const pts = hit.flatMap((r) => r.shell_ports.map((p) => ({ p, t: ts(r.shell_started), r }))), strip = $('strip'), ax = $('stripAxis');
+// Every shell of the selection, whatever the result: GL.iNet's investigation too.
+function ports(rows) {
+  const pts = rows.flatMap((r) => r.shell_ports.map((p) => ({ p, t: ts(r.shell_started), r }))), strip = $('strip'), ax = $('stripAxis');
   strip.replaceChildren(); ax.replaceChildren();
   if (!pts.length) { $('portNote').textContent = 'No report with a shell port in this selection.'; return; }
   const lo = Math.min(...pts.map((x) => x.p)), hi = Math.max(...pts.map((x) => x.p)), span = Math.max(1, hi - lo);
-  for (const x of pts) { const i = el('i'); i.style.left = 1 + ((x.p - lo) / span) * 98 + '%'; hover(i, `Port ${x.p}\n${x.r.model} ${x.r.fw} · started ${fmt(x.t)}`); strip.append(i); }
+  for (const x of pts) { const i = el('i'); i.style.left = 1 + ((x.p - lo) / span) * 98 + '%'; hover(i, `Port ${x.p}\n${x.r.model} ${x.r.fw} · started ${fmt(x.t)}${x.r.glinet ? '\nGL.iNet investigation, safe' : ''}`); strip.append(i); }
   ax.append(el('span', lo), el('span', Math.round(lo + span / 2)), el('span', hi));
   const timed = pts.filter((x) => isFinite(x.t)).sort((a, b) => a.t - b.t || a.p - b.p), pairs = timed.slice(1).map((x, i) => x.p - timed[i].p).filter((d) => d !== 0), up = pairs.filter((d) => d > 0).length;
-  const uniq = new Set(pts.map((x) => x.p)).size, head = `${pts.length} shells on ${uniq} different ports, from ${lo} to ${hi}.`;
+  const uniq = new Set(pts.map((x) => x.p)).size, gl = pts.filter((x) => x.r.glinet).length, head = `${pts.length} shells on ${uniq} different ports, from ${lo} to ${hi}. ${gl} of them within the times and ports GL.iNet confirmed as its own investigation.`;
   $('portNote').textContent = head + (pairs.length < 8 ? ' Too few with a start time to say whether the ports were handed out in order.'
     : up / pairs.length >= 0.85 ? ` Later shells got higher ports in ${up} of ${pairs.length} steps, so the server seems to hand them out in order. The span then means it took at least ${(hi - lo + 1).toLocaleString('en')} connections in this period.`
-    : ` Port and start time do not rise together (${up} of ${pairs.length} steps), so the span says nothing about how many devices were hit.`);
+    : ` Port and start time do not rise together (${up} of ${pairs.length} steps), so the span says nothing about how many connections there were.`);
 }
 // Models down, firmware versions across; routers and KVMs apart because their versions differ.
 const NAMES = { 'GL-BE9300': 'Flint 3', 'GL-MT6000': 'Flint 2', 'GL-MT5000': 'Brume 3', 'GL-MT3000': 'Beryl AX', 'GL-MT2500': 'Brume 2', 'GL-AXT1800': 'Slate AX', 'GL-AX1800': 'Flint', 'GL-E5800': 'Mudi 7', 'GL-X3000': 'Spitz AX', 'GL-XE3000': 'Puli AX', 'GL-A1300': 'Slate Plus', 'GL-RM1': 'Comet', 'GL-RM1PE': 'Comet PoE', 'GL-RM10': 'Comet Pro' };
@@ -1718,7 +1769,7 @@ const DRAW = {};
     cloud: ({ base }) => cloudSettings(base),
     evidence: ({ isHit }) => rank($('kinds'), null, count(pool.filter((r) => pass(r, 'kind') && isHit(r)), FACET.kind), 0, 'kind', (k) => KIND[k] || k),
     files: ({ hit }) => files(hit),
-    ports: ({ hit }) => ports(hit),
+    ports: ({ base }) => ports(base),
     left: ({ hit }) => left(hit),
     unusual: ({ base }) => reviews(base),
     safe: () => safeList(),
@@ -1755,9 +1806,11 @@ function kpis(base, hit) {
     b.append(el('i'), 'Older backdoor, counted apart', el('b', bd.length)); b.addEventListener('click', () => goReports(() => { F.result = 'bd'; }));
     li.append(b); lg.append(li);
   }
-  fillKpi('hit', hit.length.toLocaleString('en'), 'of ' + base.length.toLocaleString('en') + ' reports', both ? both + ' have a shell and malware.' : '', { lead: true, extra: [split, lg].filter((x) => x.children.length), go: hit.length ? () => goReports(() => {}) : null });
+  // devices whose only find is a shell of GL.iNet's investigation: no trace, so not in the number
+  const glOnly = F.result === 'bd' ? 0 : base.filter((r) => r.glinet && r.ioc === 0).length;
+  fillKpi('hit', hit.length.toLocaleString('en'), 'of ' + base.length.toLocaleString('en') + ' reports', [both ? both + ' have a shell and malware.' : '', glOnly ? `${glOnly} more had only a remote shell of GL.iNet’s investigation: no trace, not counted (search “glinet-investigation”).` : ''].filter(Boolean).join(' '), { lead: true, extra: [split, lg].filter((x) => x.children.length), go: hit.length ? () => goReports(() => {}) : null });
   const running = shells.filter((r) => r.kinds.includes('process remote-shell')).length, back = hit.filter((r) => r.kinds.includes('persist-ref') || r.kinds.includes('keep-ref')).length;
-  fillKpi('shell', running, 'of ' + shells.length, 'Checked while the attacker was connected.', { go: running ? () => goReports(() => { F.kind = new Set(['process remote-shell']); }) : null });
+  fillKpi('shell', running, 'of ' + shells.length, 'Checked while the shell was running. GL.iNet’s investigation is left out.', { go: running ? () => goReports(() => { F.kind = new Set(['process remote-shell']); }) : null });
   fillKpi('back', back, 'of ' + hit.length, 'An autostart entry starts the malware again.', { go: back ? () => goReports(() => { F.kind = new Set(['persist-ref', 'keep-ref']); }) : null });
   fillKpi('restart', restarted.length, 'of ' + base.length, restarted.filter((r) => r.ioc === 0).length + ' of them look clean.', { go: restarted.length ? () => goReports(() => { F.restart = 'yes'; }) : null });
   const k = base.filter((r) => r.goodcloud === 'on' || r.goodcloud === 'off'), on = k.filter((r) => r.goodcloud === 'on'), off = k.filter((r) => r.goodcloud === 'off'), h = (x) => x.filter((r) => r.ioc > 0).length, pc = (x) => (x.length ? Math.round(h(x) / x.length * 100) + '%' : '–');
@@ -1954,10 +2007,12 @@ function left(hit) {
 function tagsOf(r) {
   const tags = el('div', null, 'tags');
   if (r.shell) { const t = el('span', null, 'tag'), i = el('i'); i.style.background = 'var(--s1)'; t.append(i, 'Remote shell'); tags.append(t); }
+  if (r.glinet) { const t = el('span', 'GL.iNet investigation, safe', 'tag ok'); hover(t, GL_SAYS + '\nThe remote shell in this report lies within that: no trace of the attack.'); tags.append(t); }
+  if (r.shellReview) { const t = el('span', 'Shell outside GL.iNet’s times', 'tag warn'); hover(t, GL_SAYS + '\nThe remote shell in this report lies outside that. The script listed it for review.'); tags.append(t); }
   if (r.implant) { const t = el('span', null, 'tag'), i = el('i'); i.style.background = 'var(--s2)'; t.append(i, 'gl-helper malware'); tags.append(t); }
-  if (r.cmd) { const t = el('span', null, 'tag'), i = el('i'); i.style.background = 'var(--s3)'; t.append(i, 'Command only'); hover(t, 'A command from the cloud ran on this device.\nNo remote shell and no malware were found.' + (r.derived ? '\nWorked out here from the time of the state file:\nthe script that sent this report did not know the rule yet.' : '')); tags.append(t); }
+  if (r.cmd) { const t = el('span', null, 'tag'), i = el('i'); i.style.background = 'var(--s3)'; t.append(i, 'Command only'); hover(t, 'A command from the cloud ran on this device.\n' + (r.glinet ? 'No malware and no remote shell but GL.iNet’s were found.' : 'No remote shell and no malware were found.') + (r.derived ? '\nWorked out here from the time of the state file:\nthe script that sent this report did not know the rule yet.' : '')); tags.append(t); }
   if (r.bd) tags.append(el('span', 'Older backdoor', 'tag warn'));
-  if (r.ioc === 0 && !r.bd) tags.append(el('span', 'Clean', 'tag ok'));
+  if (r.ioc === 0 && !r.bd && !r.shellReview) tags.append(el('span', 'Clean', 'tag ok'));
   if (r.restarted) tags.append(el('span', 'Restarted since the attack', 'tag warn'));
   if (onFixed(r)) { const t = el('span', 'Traces on firmware with the cleanup', 'tag bad'); hover(t, 'This firmware removes the known traces at its first start (GL.iNet’s cleanup).\nMalware or a shell here: the cleanup missed it, or the device was hit again.'); tags.append(t); }
   if (r.persist) tags.append(el('span', 'rc.local or crontab changed', 'tag'));
@@ -2027,7 +2082,12 @@ function detailBody(r) {
   sec('Times', tl.children.length ? tl : el('p', 'No times in this report.', 'dim'));
   const fl = el('ul', null, 'evs');
   for (const f of r.findings) { const k = kindOf(f), li = el('li'), b = el('span', KIND[k] || k, 'ev'); if (WHY[k]) { b.append(el('i', 'i')); hover(b, WHY[k]); } li.append(b, el('span', f.slice(k.length + 1), 'mono')); fl.append(li); }
-  sec('Findings', r.findings.length ? fl : el('p', 'None.', 'dim'), true);
+  // the shell of GL.iNet's investigation, no trace: as the script sent it, or (2.63 on) only its times and ports; and one listed for review
+  const shellLine = (name, path) => { const li = el('li'), b = el('span', name, 'ev'); b.append(el('i', 'i')); hover(b, WHY['glinet-investigation']); li.append(b, el('span', path, 'mono')); fl.append(li); };
+  for (const f of r.glinetFindings) { const k = kindOf(f); shellLine('GL.iNet investigation, safe: ' + KIND[k], f.slice(k.length + 1)); }
+  if (r.glinet && !r.glinetFindings.length) shellLine('GL.iNet investigation, safe: remote shell', 'sent as its times and ports');
+  if (r.shellReview) shellLine('Remote shell outside GL.iNet’s times, listed for review', 'sent as its times and ports');
+  sec('Findings', fl.children.length ? fl : el('p', 'None.', 'dim'), true);
   if (r.odd.length) { const w = el('div'); for (const [k, v] of r.odd) w.append(el('pre', k + ':  ' + v)); sec('Only on this device', w, true); }
   if (r.files.length) {
     const box = el('div', null, 'ilist'), grp = el('div', null, 'igrp nohead');
@@ -2074,7 +2134,7 @@ for (const b of $('zoom').children) { b.setAttribute('aria-pressed', String(b.da
 addEventListener('resize', () => { clearTimeout(qt); qt = setTimeout(render, 150); });
 $('csv').addEventListener('click', () => {
   const cols = [['received_utc', (r) => fmt(r.recv)], ['device_id', (r) => r.dev], ['reports_from_device', (r) => r.reports], ['later_check', (r) => { const h = HEAL.get(r.dev); return h ? { update: 'clean_other_firmware', same: 'clean_same_firmware', still: 'traces_still' }[h.state] : ''; }], ['after_clean_check', (r) => { const a = AGAIN.get(r.dev); return a ? 'trace_' + a.state : ''; }], ['vendor_cleanup', (r) => r.vendor_cleanup],['model', (r) => r.model], ['platform', (r) => r.platform], ['firmware', (r) => r.fw], ['firmware_as_reported', (r) => r.firmware], ['unusual', (r) => r.odd.map((o) => o[0]).join(' ')], ['script', (r) => r.tool], ['class', (r) => r.cls], ['known_traces', (r) => r.ioc], ['persistence', (r) => r.persist], ['review', (r) => r.review],
-    ['remote_shell', (r) => r.shell], ['gl_helper', (r) => r.implant], ['first_trace_utc', (r) => fmt(r.first)], ['shell_ports', (r) => r.shell_ports.join(' ')], ['up_since_utc', (r) => fmt(r.upSince)], ['restarted_since_attack', (r) => r.restarted], ['state_file_time_utc', (r) => r.state_file_time.replace(' UTC', '')], ['state_file_size', (r) => (r.state_file_size === null ? '' : r.state_file_size)], ['astrowarp', (r) => r.astrowarp], ['goodcloud', (r) => r.goodcloud], ['cloud_bound', (r) => r.cloud_bound], ['remote_ssh', (r) => r.rtty_ssh], ['remote_web', (r) => r.rtty_web], ['cloud_client', (r) => r.cloud_client], ['review_items', (r) => r.review_items.map((i) => i.kind + ' ' + i.path).join('; ')], ['findings', (r) => r.findings.join('; ')], ['file_hashes', (r) => r.files.map((f) => f.path + '=' + f.sha256).join('; ')]];
+    ['remote_shell', (r) => r.shell], ['glinet_investigation', (r) => r.glinet], ['gl_helper', (r) => r.implant], ['first_trace_utc', (r) => fmt(r.first)], ['shell_ports', (r) => r.shell_ports.join(' ')], ['up_since_utc', (r) => fmt(r.upSince)], ['restarted_since_attack', (r) => r.restarted], ['state_file_time_utc', (r) => r.state_file_time.replace(' UTC', '')], ['state_file_size', (r) => (r.state_file_size === null ? '' : r.state_file_size)], ['astrowarp', (r) => r.astrowarp], ['goodcloud', (r) => r.goodcloud], ['cloud_bound', (r) => r.cloud_bound], ['remote_ssh', (r) => r.rtty_ssh], ['remote_web', (r) => r.rtty_web], ['cloud_client', (r) => r.cloud_client], ['review_items', (r) => r.review_items.map((i) => i.kind + ' ' + i.path).join('; ')], ['findings', (r) => r.findings.join('; ')], ['file_hashes', (r) => r.files.map((f) => f.path + '=' + f.sha256).join('; ')]];
   // a leading = + - @ would be run as a formula by a spreadsheet
   const cell = (v) => { let s = String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
   const csv = [cols.map((c) => c[0]).join(','), ...current.map((r) => cols.map((c) => cell(c[1](r))).join(','))].join('\r\n');

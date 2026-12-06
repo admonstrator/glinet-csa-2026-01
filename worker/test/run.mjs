@@ -550,6 +550,19 @@ if (process.argv[2] === 'serve') {
     const rows = [...[0, 1, 2, 3, 4].map((i) => kvm('1.10.1', i)), ...[0, 1, 2, 3, 4].map((i) => kvm('1.10.3', i))];
     const k = reportedTable(firstTraces(rows), { rm1: { r: ['1.10.3', '2026-11-22'] } });
     expect('where the report gives no build day, the archive does: a release from after the attack stays out', k.length === 1 && k[0].kind === 'KVM' && k[0].sku === 'GL-RM1' && k[0].firmware.join() === '1.10.1');
+    // a remote shell of GL.iNet's investigation is no trace for the table either, read as the worker reads the reports
+    {
+      const tdb = d1(), tput = tdb.raw.prepare('INSERT INTO reports (id, received, report) VALUES (?, ?, ?)'), SHL = ['connection 170.39.226.0/24', 'pipe /tmp/f', 'process remote-shell'];
+      const tr = (tag, o) => { for (let i = 0; i < 5; i++) tput.run(tag + i, '2026-11-22T12:00:00.00' + i + 'Z', JSON.stringify({ schema: 10, platform: 'openwrt', firmware: '4.8.1', ioc: 5, findings: SHL, astrowarp: 'off', state_file_size: -1, state_file_time: '', shell_started: '2026-11-20 21:40:24 UTC', shell_ports: [42499], pipe_time: '', device_id: tag + i, ...o })); };
+      tr('gl', { model: 'mt3000' });                                                       // GL.iNet's shell alone
+      tr('fw', { model: 'mt6000', ioc: 6, findings: [...SHL, 'fw-rule nat'] });            // the same and a firewall rule
+      tr('out', { model: 'axt1800', shell_started: '2026-11-20 18:00:00 UTC' });           // a shell before GL.iNet's times
+      tr('pipe', { model: 'be3600', ioc: 1, findings: ['pipe /tmp/f'], shell_started: '', shell_ports: [], pipe_time: '2026-11-21 03:00:00 UTC' }); // its pipe alone, written in them
+      const rows = tdb.raw.prepare(TRACE_SQL).all('', '9999');
+      for (const r of rows) for (const f of ['findings', 'shell_ports']) r[f] = JSON.parse(r[f] || '[]');
+      const arch = Object.fromEntries(['mt3000', 'mt6000', 'axt1800', 'be3600'].map((m) => [m, { r: ['4.8.1', '2026-08-01'] }])), t = reportedTable(firstTraces(rows), arch);
+      expect('the table leaves out devices whose only trace is a remote shell of GL.iNet’s investigation; with a firewall rule next to it, or with a shell outside GL.iNet’s times, they count', rows.length === 20 && rows[0].shell_ports.join() === '42499' && t.map((m) => m.model).join() === 'axt1800,mt6000');
+    }
   }
   // every report these tests posted: what the worker took, the schema must let through
   let took = 0, lost = 0;
@@ -841,7 +854,7 @@ if (process.argv[2] === 'serve') {
     const { decode, encode, parse, B32 } = new Function(src + '; return { decode, encode, parse, B32 };')();
     const consts = /^const MALWARE = .*$/m.exec(RESULT)[0];
     const classify = new Function(consts + '\n' + RESULT.slice(RESULT.indexOf('function classify(c) {'), RESULT.indexOf('function render() {')) + '; return classify;')();
-    const typeOf = new Function('return ' + /const typeOf = (\(k\) => \(.*?\)), types =/.exec(RESULT)[1])();
+    const typeOf = new Function(consts + '\nreturn ' + /const typeOf = (\(k\) => \(.*?\)), types =/.exec(RESULT)[1])();
     const pick = (name) => { const i = RESULT.indexOf(`const ${name} = {`), j = RESULT.indexOf('\n};\n', i); return new Function('GC_OFF', 'return ' + RESULT.slice(i + `const ${name} = `.length, j + 2))('x'); };
     const T = pick('T'), NAMES = pick('NAMES');
     // a code with the two bits of the field set as given, whatever encode() does
@@ -852,10 +865,21 @@ if (process.argv[2] === 'serve') {
     expect('encode writes 2 for known malware and 1 for some, so the hand form and its code keep working', encode({ minor: 60, p: 'r', k: [], g: '0', n: '0', f: '0', rv: -1, lb: true }) === withRv(base, 2) && encode({ minor: 60, p: 'r', k: [], g: '0', n: '0', f: '0', rv: 1 }) === withRv(base, 1) && decode(encode({ minor: 0, p: 'k', k: ['mk'], g: 'x', n: '0', f: '0', rv: 0 })).k.join() === 'mk');
     expect('nothing else on the device: 2 means infected by the community list, 1 and 3 nothing found', classify(c2).main === 'l' && classify(c1).main === 'c' && classify(c3).main === 'c' && classify(c0).main === 'c' && classify({ ...c1, n: '1' }).main === 'cr' && classify({ ...c2, n: '1' }).main === 'l');
     const kc = (k, lb) => classify({ ...decode(withRv(encode({ minor: 60, p: 'r', k, g: '0', n: '0', f: '0', rv: 0 }), lb ? 2 : 1)) });
-    expect('with other traces: the malware, a remote shell and the older backdoor alone keep their result; a command or the installer becomes infected', kc(['mk'], true).main === 'm' && kc(['ps'], true).main === 's' && kc(['bi'], true).main === 'b' && kc(['cc'], true).main === 'l' && kc(['it'], true).main === 'l' && kc(['cc'], false).main === 'a' && kc(['mk', 'bi'], true).also === true && kc(['pe'], true).main === 'l');
+    expect('with other traces: the malware and the older backdoor alone keep their result; a command, the installer or a remote shell of an old version becomes infected', kc(['mk'], true).main === 'm' && kc(['ps'], true).main === 'l' && kc(['bi'], true).main === 'b' && kc(['cc'], true).main === 'l' && kc(['it'], true).main === 'l' && kc(['cc'], false).main === 'a' && kc(['mk', 'bi'], true).also === true && kc(['pe'], true).main === 'l');
     expect('a code with 1 reads exactly as before', JSON.stringify(classify(c1)) === JSON.stringify(classify({ ...c1, lb: undefined })) && parse('#' + withRv(base, 1), '/').rv === -1 && !parse('#' + withRv(base, 1), '/').lb && parse('#v=2.39&p=r&k=cc&rv=3', '/2026-01/').lb === undefined);
     expect('known malware is a finding of type ioc, listed as such, and the other changes stay listed for review', typeOf('lb') === 'ioc' && typeOf('rv') === 'review' && NAMES.lb === 'IOC  lookup-bad');
     expect('its texts are there in English, German and Chinese, and each says that --fix does not remove it', ['en', 'de', 'zh'].every((l) => T[l].kinds.lb && T[l].kinds.lb.every((x) => x.length > 8) && T[l].kinds.lb[1].includes('--fix') && T[l].results.l && T[l].results.l[3].length === 2 && T[l].results.l[3].some((x) => x.includes('--fix'))) && T.en.results.l[0] === 'INFECTED' && T.de.results.l[0] === 'INFIZIERT' && T.zh.results.l[0] === T.zh.results.m[0]);
+    // a remote shell to 170.39.226.219 (ps, pp, cs): only versions before 2.63 put it into the code, and they cannot tell
+    // GL.iNet's investigation (20 November 19:13 to 21 November 12:57 UTC) from another shell
+    const TONE = new Function('return ' + /^const TONE = (\{.*\});$/m.exec(RESULT)[1])(), PLAN = pick('PLAN');
+    const sc = (k) => classify({ ...decode(encode({ minor: 62, p: 'r', k, g: '1', n: '0', f: '0', rv: 0 })) });
+    const hand = classify({ ...decode(encode({ minor: 0, p: 'r', k: ['cs', 'pp'], g: 'x', n: '0', f: '0', rv: 0 })) }), long = classify(parse('#v=2.39&p=r&r=m&k=ps.pp', '/2026-01/'));
+    expect('result page: a remote shell of a version before 2.63 alone means check again, not compromised; other traces next to it decide', ['ps', 'pp', 'cs'].every((k) => sc([k]).main === 's') && sc(['ps', 'pp', 'cs']).main === 's' && hand.main === 's' && long.main === 's' && sc(['ps', 'fw']).main === 'a' && sc(['pp', 'it']).main === 'i' && sc(['ps', 'mk']).main === 'm' && sc(['ps', 'pp', 'bi']).main === 'b' && sc(['ps', 'bi']).also === false);
+    expect('result page: its verdict is CHECK AGAIN in a warning tone in every language, and its first step runs the current script', TONE.s === 'warn' && T.en.results.s[0] === 'CHECK AGAIN' && T.de.results.s[0] === 'NOCH EINMAL PRÜFEN' && T.zh.results.s[0] === '需要重新检查' && PLAN.router.s[0] === 'rerun' && PLAN.kvm.s[0] === 'rerun' && ['en', 'de', 'zh'].every((l) => T[l].steps.rerun && T[l].steps.runit) && RESULT.includes("'sh gl-helper-triage.sh --update\\nsh gl-helper-triage.sh'"));
+    expect('result page: ps, pp and cs are listed apart from the known traces, with a legend of their own in every language', ['ps', 'pp', 'cs'].every((k) => typeOf(k) === 'shell') && typeOf('mk') === 'ioc' && ['en', 'de', 'zh'].every((l) => T[l].types.shell[0] === 'IOC' && T[l].legend.shell.includes('2.63')));
+    const ATT = { en: /attacker/i, de: /Angreifer/, zh: /攻击者/ };
+    expect('result page: the texts of ps, pp, cs and of their result no longer give the attacker a remote access, in English, German and Chinese', ['en', 'de', 'zh'].every((l) => !ATT[l].test(JSON.stringify([T[l].kinds.ps, T[l].kinds.pp, T[l].kinds.cs, T[l].results.s, T[l].glinet, T[l].legend.shell, T[l].results.a[3][1]]))));
+    expect('result page: they say what GL.iNet said and when, that versions before 2.63 count such a shell as a trace, and to run the current script', ['en', 'de', 'zh'].every((l) => { const s = T[l].results.s; return [s[1], T[l].glinet[0], T[l].kinds.ps[0], T[l].kinds.pp[1]].every((x) => x.includes('170.39.226.219')) && [s[2], s[4], T[l].glinet[1]].every((x) => ['19:13', '12:57', '2.63', 'GL.iNet'].every((y) => x.includes(y))) && s[3].length === 2 && s[3].join(' ').includes('GL.iNet investigation, safe'); }));
   }
   // ---- KV read through memory, and KV that refuses reads
   {
@@ -882,7 +906,7 @@ if (process.argv[2] === 'serve') {
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const page = readFileSync(new URL('../src/dashboard.html', import.meta.url), 'utf8'), shapeSrc = readFileSync(new URL('../src/shape.js', import.meta.url), 'utf8');
     const block = page.slice(page.indexOf('\nconst ts = (s) =>') + 1, page.indexOf('\nconst count = (rows, key) =>') + 1);
-    expect('shape.js is the code of dashboard.html that shapes a report, as it is, with its SHA-256 (run "node build.mjs")', block.startsWith('const ts = (s) =>') && block.includes('\nfunction shape(x) {') && shapeSrc.includes('\n' + block + 'export { shape, ts };\n') && SHAPE_SHA256 === nodeCrypto.createHash('sha256').update(block).digest('hex'));
+    expect('shape.js is the code of dashboard.html that shapes a report, as it is, with its SHA-256 (run "node build.mjs")', block.startsWith('const ts = (s) =>') && block.includes('\nfunction shape(x) {') && shapeSrc.includes('\n' + block + 'export { shape, ts, noGlinet };\n') && SHAPE_SHA256 === nodeCrypto.createHash('sha256').update(block).digest('hex'));
 
     // The plain count over all reports at once, the way the figures were worked out by hand
     // until 28 November: the reference of the lead, with only its input (rows instead of an
@@ -918,7 +942,9 @@ if (process.argv[2] === 'serve') {
         if (later.some((r) => r.ioc > 0)) still++;
       }
       f.cleaned = { routers: cr, kvm: ck, still };
-      f.shell = pool.filter((r) => r.shell).length;
+      // a remote shell to 170.39.226.x seen on any report of the device (tests left out), GL.iNet's or not
+      const seen = new Set(nt.filter((r) => r.shellSeen).map((r) => r.dev || r.id));
+      f.shell = pool.filter((r) => seen.has(r.dev || r.id)).length;
       f.goodcloud = { on: pair(Rn.filter((r) => r.goodcloud === 'on')), off: pair(Rn.filter((r) => r.goodcloud === 'off')) };
       const pipe = new Map();
       for (const r of nt) { if (secFw(r)) continue; const t = sane(r, r.pipe_time); if (t >= Date.parse('2026-11-22T00:00Z')) { const k = r.dev || r.id; pipe.set(k, Math.max(pipe.get(k) || 0, t)); } }
@@ -1117,6 +1143,36 @@ if (process.argv[2] === 'serve') {
     expect('figures: a state of another shape is not taken for one', threw && !isFigureState({ v: 1, dev: [], one: [{}], cmd: null }) && !isFigureState(null) && isFigureState(foldFigures(null, [])));
     const empty = figuresOf(foldFigures(null, []), newest);
     expect('figures: without reports every count is 0 and every time null', empty.devices === 0 && empty.pipe.last === null && empty.newest_command === null && empty.series.length === 0 && empty.sweep.length === 0 && empty.hours_routers === 0);
+
+    // ---- GL.iNet's remote shells (its post of 4 December 2026): to 170.39.226.219 from 2026-11-20 19:13 to 2026-11-21
+    // 12:57 UTC, to port 5088, 30000-46005, 50000 or 50001, its own investigation and repair; no trace of the attack
+    const SHL = ['connection 170.39.226.0/24', 'pipe /tmp/f', 'process remote-shell'];
+    const sr = (o) => shape({ id: 'gl', received: '2026-11-25T10:00:00.000Z', report: { ...base, tool: '2.62', ioc: 5, findings: SHL, ...o } });
+    const isGl = (r) => r.glinet && !r.shell && r.shellSeen && r.ioc === 0 && r.cls === 'clean' && r.glinetFindings.length === 3 && r.findings.length === 0 && r.story.startsWith('GL.iNet investigation, safe:') && isNaN(r.first);
+    const stays = (r) => !r.glinet && r.shell && r.shellSeen && r.ioc === 5 && r.cls === 'shell' && r.findings.length === 3 && !r.story.includes('GL.iNet');
+    const START = { shell_started: '2026-11-20 21:40:24 UTC', shell_ports: [42499] };
+    expect('shape: a shell started in GL.iNet’s window with all ports on its list is GL.iNet’s investigation, no trace; the window is closed at 19:13:00 and up to 12:57:59, no port is fine', isGl(sr(START)) && isGl(sr({ shell_started: '2026-11-20 19:13:00 UTC', shell_ports: [5088, 30000, 46005, 50000, 50001] })) && isGl(sr({ shell_started: '2026-11-21 12:57:59 UTC' })));
+    expect('shape: a shell started at 18:00 on 20 November, on 25 November, before 19:13 or from 12:58 on 21 November stays a trace', stays(sr({ ...START, shell_started: '2026-11-20 18:00:00 UTC' })) && stays(sr({ ...START, shell_started: '2026-11-25 08:00:00 UTC' })) && stays(sr({ shell_started: '2026-11-20 19:12:59 UTC' })) && stays(sr({ ...START, shell_started: '2026-11-21 12:58:00 UTC' })) && sr({ ...START, shell_started: '2026-11-25 08:00:00 UTC' }).first === Date.parse('2026-11-25T08:00:00Z'));
+    expect('shape: one port outside GL.iNet’s list keeps the whole shell a trace', stays(sr({ ...START, shell_ports: [42499, 4444] })) && stays(sr({ ...START, shell_ports: [29999] })) && stays(sr({ ...START, shell_ports: [46006] })) && stays(sr({ ...START, shell_ports: [50002] })));
+    expect('shape: without a start, a pipe last written in GL.iNet’s window decides; one written later, or no time at all, does not; with a start the start decides', isGl(sr({ pipe_time: '2026-11-21 03:00:00 UTC' })) && stays(sr({ pipe_time: '2026-11-21 13:00:00 UTC' })) && stays(sr({})) && stays(sr({ ...START, shell_started: '2026-11-25 08:00:00 UTC', pipe_time: '2026-11-21 03:00:00 UTC' })) && isGl(sr({ ...START, pipe_time: '2026-11-25 09:59:00 UTC' })));
+    const fwr = sr({ ...START, ioc: 6, findings: [...SHL, 'fw-rule nat:SDWAN_IP_MAPPING'] }), mal = sr({ ...START, ioc: 9, findings: [...SHL, ...MK, 'persist-ref /etc/rc.local', 'persistence /etc/crontabs/root'] });
+    expect('shape: GL.iNet’s shell next to a firewall rule: the device counts for the rule, as a command, and its line names both', fwr.glinet && fwr.ioc === 1 && fwr.cls === 'command' && fwr.kinds.join() === 'fw-rule' && fwr.story.startsWith('A command from the cloud ran. No malware and no other remote shell found. GL.iNet investigation, safe:'));
+    expect('shape: GL.iNet’s shell next to the malware: the count keeps the other traces of level IOC, not the shell’s', mal.glinet && mal.ioc === 2 && mal.cls === 'malware' && !mal.kinds.includes('pipe') && mal.hay.includes('glinet-investigation'));
+    const r63 = (o) => shape({ id: 'r63', received: '2026-11-25T10:00:00.000Z', report: { ...base, tool: '2.63', ...o } });
+    const in63 = r63({ ...START, pipe_time: '2026-11-21 09:00:00 UTC' }), out63 = r63({ ...START, shell_started: '2026-11-25 08:00:00 UTC' });
+    expect('shape: a report of 2.63 with the shell’s times and ports and no shell finding is not hit; within GL.iNet’s times its line says GL.iNet’s investigation', in63.ioc === 0 && in63.cls === 'clean' && in63.glinet && !in63.shellReview && in63.story === 'GL.iNet investigation, safe: a remote shell to 170.39.226.x within the times and ports GL.iNet confirmed as its own. Nothing else known found.' && isNaN(in63.first));
+    expect('shape: a report of 2.63 with a shell outside GL.iNet’s times is not hit either; its line says the shell was listed for review', out63.ioc === 0 && out63.cls === 'clean' && !out63.glinet && out63.shellReview && out63.story === 'A remote shell to 170.39.226.x outside GL.iNet’s confirmed times and ports was listed for review. Nothing else known found.' && isNaN(out63.first) && isNaN(out63.latest));
+    expect('the dashboard’s texts on the remote shell, its pipe and its connections no longer call 170.39.226.x the attacker’s', block.split('\n').filter((l) => /170\.39\.226|remote-shell'|'pipe'|'connection'|Remote shell started/.test(l)).every((l) => !/attacker/i.test(l)) && !page.includes('Attacker active for') && !page.includes('the attacker was connected') && !page.includes('port on the attacker') && !page.includes('<h2>What the attacker ran and left</h2>'));
+    // the figures: GL.iNet's shell alone drops out of the hits, with a firewall rule the device stays hit; the shell counts on all
+    const GX = [], gadd = (dev, received, o) => GX.push({ id: 'gx' + GX.length, received, report: { ...base, device_id: D(dev), ...o } });
+    const GL1 = { ...START, ioc: 5, findings: SHL, pipe_time: '2026-11-21 09:00:00 UTC' };
+    gadd('gl only', at(21, '15:00:00'), GL1);
+    gadd('gl fw', at(21, '15:05:00'), { ...GL1, ioc: 6, findings: [...SHL, 'fw-rule nat:SDWAN_IP_MAPPING'], state_file_size: 0, state_file_time: '2026-11-20 22:15:00 UTC' });
+    gadd('gl clean later', at(21, '15:10:00'), GL1); gadd('gl clean later', at(23, '15:10:00'), {});
+    gadd('gl 2.63', at(24, '15:15:00'), { tool: '2.63', ...START });
+    gadd('outside', at(21, '15:20:00'), { ...GL1, shell_started: '2026-11-20 18:00:00 UTC' });
+    const gf = figuresOf(foldFigures(null, GX), Date.parse(at(24, '15:15:00')));
+    expect('figures: a device whose only trace is GL.iNet’s shell is not hit; one with GL.iNet’s shell and a firewall rule stays hit, as a command; the shell counts on every device that showed one', same(gf.open.routers, [2, 5]) && gf.shell === 5 && gf.hours_routers === 1 && same(gf, ref(GX)) && shape(GX[1]).cls === 'command');
     // the tool, on the made-up reports as an export (which holds no ids)
     const { exportFigures } = await import('../tools/figures.mjs');
     const exported = byTime(FX).map((x) => JSON.stringify({ received: x.received, report: x.report })).join('\n') + '\n';

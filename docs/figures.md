@@ -16,6 +16,16 @@ One way of counting, the one the page has used since 21 November:
 - Every report goes through `shape()`, the function the dashboard uses (`src/shape.js`,
   written from `dashboard.html` by `build.mjs`). "With traces" means `ioc > 0` after
   `shape()`: the attack of 20 November, the older backdoor counted apart.
+- Since 6 December 2026 a remote shell to 170.39.226.x is no trace when it falls within
+  what GL.iNet named in its post of 4 December 2026: connections to 170.39.226.219 from
+  2026-11-20 19:13 to 2026-11-21 12:57 UTC to port 5088, 30000-46005, 50000 or 50001 were
+  its own investigation and repair. `shape()` judges the shell as a whole: by the earliest
+  start of its processes and all its ports, or, with no start, by the last write to its pipe
+  (`glinet`). Its findings then leave the count, in reports of older scripts too; a device
+  counts as with traces only for what else it has. Script 2.63 and later sends no finding
+  for such a shell, only its times and ports. "With traces" in `updated`, `open`,
+  `goodcloud`, `kvm_release` and `series`, and `cleaned`, `sweep` and `hours` follow from
+  that.
 - **A device** is one device ID. Of its reports, the one with the most traces counts, and
   of those the newest. A report without a device ID counts as a device of its own.
   Reports that `shape()` marks `isTest` count for nothing; a device whose chosen report is
@@ -60,9 +70,9 @@ than the report's `received` comes from a wrong clock and is left out wherever a
 | `updated.*` | Routers / KVM devices in the pool on security firmware: with traces, all. |
 | `open.*` | The same for those not on security firmware. |
 | `cleaned` | Devices (with an ID, test reports left out) with a report with traces on other firmware and, received later, a report on security firmware. Counted as router or KVM by the last of those later reports. `still`: those where one of the later reports has traces. |
-| `shell` | Devices in the pool whose report shows the remote shell (`shape()`'s `shell`). |
+| `shell` | Devices in the pool on which a remote shell to 170.39.226.x was seen, GL.iNet's investigation or not: any report of the device (tests left out) with a finding of the shell's process, its pipe `/tmp/f` or a connection to 170.39.226.0/24, or, from script 2.63 on, with the shell's start time, ports or pipe time (`shape()`'s `shellSeen`). Any report, not only the one that counts: since GL.iNet's shell is no trace, the report that counts can be a later one without it. Until 6 December the report that counts decided, and the connections to servers of the malware counted too. |
 | `goodcloud` | Open routers in the pool with `goodcloud` `on`, and `off`: with traces, all. |
-| `pipe` | Reports (tests and security firmware left out) whose `pipe_time` is 22 November or later, by device (ID, else the report): how many devices, how many of them with their latest such time on 24 November or later, the day of the latest time (`2026-11-28`). `last` is `null` when there is none. |
+| `pipe` | Reports (tests and security firmware left out) whose `pipe_time` is 22 November or later, by device (ID, else the report): how many devices, how many of them with their latest such time on 24 November or later, the day of the latest time (`2026-11-28`). `last` is `null` when there is none. The meaning stays: data still went through the pipe of a remote shell to 170.39.226.x at that time, whoever's shell it was. GL.iNet's window ends on 21 November 12:57 UTC; a pipe written later can belong to a shell that started within it. |
 | `newest_command` | The newest `state_file_time` of a report (tests and security firmware left out) whose kinds include `cloud-command`. `null` when there is none. |
 | `backdoor` | Devices (ID, else the report; tests left out) with any report of the older backdoor (`shape()`'s `bd`): how many, how many of them on a `mt2500` by their first such report received, how many with such a report on security firmware. |
 | `kvm_release` | KVM devices in the pool whose firmware matches `V1.10.3 release8` / `V1.10.3 release3`: with traces, all, with kind `marker`. |

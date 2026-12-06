@@ -17,8 +17,9 @@ console.log(`dashboard.js written (${html.length} characters)`);
 
 // The part of the page that shapes a report for counting, as a module of its own: the
 // figures for the advisory (figures.js) count with this very code, so that the page and the
-// dashboard can never count differently. It runs in the worker as it is, so it must not
-// touch the document. Its SHA-256 goes with it: the worker reads all reports again when
+// dashboard can never count differently, and the table of reported firmware (index.js) takes
+// from it the rule for GL.iNet's remote shells. It runs in the worker as it is, so it must
+// not touch the document. Its SHA-256 goes with it: the worker reads all reports again when
 // the counting changes.
 const starts = page.split('\nconst ts = (s) =>').length - 1, ends = page.split('\nconst count = (rows, key) =>').length - 1;
 if (starts !== 1 || ends !== 1) throw new Error('dashboard.html must have exactly one line "const ts = (s) =>" and one "const count = (rows, key) =>": they mark the code for shape.js');
@@ -29,7 +30,7 @@ writeFileSync(
   '// Generated from dashboard.html by build.mjs. Do not edit; change the HTML and run "node build.mjs".\n' +
     '// The code of the dashboard that shapes a report, from "const ts = (s) =>" up to "const count = (rows, key) =>".\n' +
     block +
-    `export { shape, ts };\nexport const SHAPE_SHA256 = '${createHash('sha256').update(block).digest('hex')}';\n`,
+    `export { shape, ts, noGlinet };\nexport const SHAPE_SHA256 = '${createHash('sha256').update(block).digest('hex')}';\n`,
 );
 console.log(`shape.js written (${block.length} characters)`);
 
