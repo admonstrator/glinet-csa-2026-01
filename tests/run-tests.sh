@@ -1821,7 +1821,7 @@ T=$TNOW
 expect "a fresh version: its release time and the command to update" 'grep -q "^   Released  *20[0-9-]* [0-9:]* UTC" "$D/check.txt" && grep -q "^   Update  *sh .* --update" "$D/check.txt" && ! grep -q "newer version is likely" "$D/check.txt"'
 TNOW=$T; T=$BASE/old-version.sh; sed "s|^RELEASED=.*|RELEASED='2026-11-01 08:00 UTC'|" "$TNOW" >"$T"
 run "$D" "$OWL" --check >"$D/check.txt"
-expect "an old version: its age in days, and that a newer one is likely" 'grep -q "^   Released  *2026-11-01 08:00 UTC, .*[0-9][0-9]* days ago" "$D/check.txt" && grep -q "newer version is likely.*--update" "$D/check.txt"'
+expect "an old version: its age in days, and the plain command to update, without a warning (2.63)" 'grep -q "^   Released  *2026-11-01 08:00 UTC, .*[0-9][0-9]* days ago" "$D/check.txt" && grep -q "^   Update  *sh .* --update  .*(gets the current version and checks its signature)" "$D/check.txt" && ! grep -q "newer version is likely" "$D/check.txt"'
 T=$TNOW
 umount "$D/m"
 

@@ -2694,8 +2694,9 @@ version_age() {
 report_head() {
 	local age
 	say "${B}== gl-helper triage $VERSION${N}  ${D}(CSA-2026-01)${N}"
-	# The script changes often and does not look for a newer version by itself. So every
-	# run says how old this one is and how to get the current one.
+	# The script does not look for a newer version by itself. So every run says how old this
+	# one is and how to get the current one: always the plain command, since 2.63 without
+	# the warning after 24 hours that a newer version is likely.
 	if age=$(version_age); then
 		if [ "$age" -ge 48 ]; then kv Released "$RELEASED, ${YEL}$((age / 24)) days ago${N}"
 		elif [ "$age" -ge 2 ]; then kv Released "$RELEASED, $age hours ago"
@@ -2705,7 +2706,6 @@ report_head() {
 	fi
 	# started as "sh -s" through ssh or triage-remote.sh there is no file to replace
 	if [ ! -f "$0" ]; then kv Update "${D}runs from a pipe, not a file: fetch the script again for the current version${N}"
-	elif [ "${age:-0}" -ge 24 ]; then kv Update "${YEL}a newer version is likely.${N} Get it with: sh $0 --update"
 	else kv Update "sh $0 --update  ${D}(gets the current version and checks its signature)${N}"; fi
 	kv Host "$HOST"
 	kv Platform "$PLATFORM"
