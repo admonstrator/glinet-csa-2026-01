@@ -53,10 +53,12 @@ const P = {
 };
 const SIZE = 13;
 // of the report that counts
-const B = { TEST: 1, ROUTER: 2, KVM: 4, FIX: 8, HIT: 16, SHELL: 32, GC_ON: 64, GC_OFF: 128, REL8: 256, REL3: 512, MARKER: 1024 };
+const B = { TEST: 1, ROUTER: 2, KVM: 4, FIX: 8, HIT: 16, GC_ON: 64, GC_OFF: 128, REL8: 256, REL3: 512, MARKER: 1024 };
 // of all reports of the device: the newest one on security firmware is a KVM; the first one
-// with the older backdoor came from a GL-MT2500; one with the backdoor was on security firmware
-const M = { FIX_KVM: 1, BD_MT2500: 2, BD_FIX: 4 };
+// with the older backdoor came from a GL-MT2500; one with the backdoor was on security
+// firmware; one shows a remote shell to 170.39.226.x, GL.iNet's investigation or not. Since
+// GL.iNet's shell is no trace, a device's report that counts may be a later one without it.
+const M = { FIX_KVM: 1, BD_MT2500: 2, BD_FIX: 4, SHELL: 8 };
 const VERSION = 1;
 
 // A report as a device of its own, and the minute of its command from the cloud; null for
@@ -72,7 +74,7 @@ function entryOf(x) {
     e[0] = String(r.dev || r.id);
     e[P.RECV] = r.recv;
     e[P.IOC] = r.ioc;
-    e[P.BITS] = (r.isTest ? B.TEST : 0) | (r.type === 'Router' ? B.ROUTER : 0) | (r.kvm ? B.KVM : 0) | (fix ? B.FIX : 0) | (hit ? B.HIT : 0) | (r.shell ? B.SHELL : 0) |
+    e[P.BITS] = (r.isTest ? B.TEST : 0) | (r.type === 'Router' ? B.ROUTER : 0) | (r.kvm ? B.KVM : 0) | (fix ? B.FIX : 0) | (hit ? B.HIT : 0) |
       (r.goodcloud === 'on' ? B.GC_ON : 0) | (r.goodcloud === 'off' ? B.GC_OFF : 0) | (/V1\.10\.3 release8/.test(r.firmware) ? B.REL8 : 0) | (/V1\.10\.3 release3/.test(r.firmware) ? B.REL3 : 0) | (r.kinds.includes('marker') ? B.MARKER : 0);
     const v = open ? /^(\d{1,2})\.(\d{1,3})(?!\d)/.exec(r.fw) : null;
     if (v) e[P.SERIES] = v[1] + '.' + v[2];
@@ -86,6 +88,7 @@ function entryOf(x) {
       const pipe = sane(ts(r.pipe_time));
       if (!fix && pipe >= WINDOWS.pipe * MIN) e[P.PIPE] = Math.floor(pipe / MIN);
       if (r.bd) { e[P.BD] = r.recv; more |= (r.model === 'mt2500' ? M.BD_MT2500 : 0) | (fix ? M.BD_FIX : 0); }
+      if (r.shellSeen) more |= M.SHELL;
       if (!fix && r.kinds.includes('cloud-command') && Number.isFinite(sf)) cmd = Math.floor(sf / MIN);
     }
     e[P.MORE] = more;
@@ -106,7 +109,7 @@ function merge(e, f) {
   e[P.FIXED_HIT] = higher(e[P.FIXED_HIT], f[P.FIXED_HIT]);
   e[P.PIPE] = higher(e[P.PIPE], f[P.PIPE]);
   if (f[P.BD] != null && (e[P.BD] == null || f[P.BD] < e[P.BD])) { e[P.BD] = f[P.BD]; e[P.MORE] = (e[P.MORE] & ~M.BD_MT2500) | (f[P.MORE] & M.BD_MT2500); }
-  e[P.MORE] |= f[P.MORE] & M.BD_FIX;
+  e[P.MORE] |= f[P.MORE] & (M.BD_FIX | M.SHELL);
   return e;
 }
 
@@ -165,7 +168,7 @@ export function figuresOf(state, asOf) {
     if (e[P.FIXED_HIT] != null && e[P.FIXED_HIT] > t) still++;
   }
   f.cleaned = { routers: cr, kvm: ck, still };
-  f.shell = pool.filter((e) => is(e, B.SHELL)).length;
+  f.shell = pool.filter((e) => has(e, M.SHELL)).length;
   f.goodcloud = { on: pair(Rn.filter((e) => is(e, B.GC_ON))), off: pair(Rn.filter((e) => is(e, B.GC_OFF))) };
   const all = [...s.dev, ...s.one];
   const pipes = all.map((e) => e[P.PIPE]).filter((t) => t != null);
