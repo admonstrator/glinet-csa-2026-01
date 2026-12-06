@@ -16,6 +16,44 @@ One way of counting, the one the page has used since 21 November:
 - Every report goes through `shape()`, the function the dashboard uses (`src/shape.js`,
   written from `dashboard.html` by `build.mjs`). "With traces" means `ioc > 0` after
   `shape()`: the attack of 20 November, the older backdoor counted apart.
+- Since 6 December 2026 a remote shell to 170.39.226.x is no trace when it falls within
+  what GL.iNet named in its post of 4 December 2026: connections to 170.39.226.219 from
+  2026-11-20 19:13 to 2026-11-21 12:57 UTC to port 5088, 30000-46005, 50000 or 50001 were
+  its own investigation and repair: such a shell is probably GL.iNet's, not proof
+  (`glinet`), and never called safe. Script 2.63 and later judges each shell itself, by
+  host, time, port and the loop a process belongs to, sends no finding for any shell and
+  lists every shell for review: one that matches what GL.iNet confirmed as a review item of
+  kind `glinet-shell`, any other as one of kind `remote-shell`. Any `remote-shell` item
+  makes the shell listed for review (`shellReview`); `glinet-shell` items without one make
+  it probably GL.iNet's, and so do the shell's fields `shell_started`, `shell_ports` and
+  `pipe_time` without any item. Should those fields lie outside GL.iNet's times and ports
+  all the same, or give a start without any port, `shape()` takes a `remote-shell` item for
+  cut from the list (it holds at most 40), or the shell for one the script missed, and
+  counts the shell as listed for review. Neither is a trace. Reports of scripts before 2.63 send
+  the shell as findings of level IOC and name the network 170.39.226.0/24, not the host, nor
+  the single processes; for those `shape()` judges the shell by its times and ports alone:
+  GL.iNet's when its earliest start (with no start, the last write to its pipe) lies in that
+  window and all its ports are on that list. A shell with a start, or with a finding of its
+  process or its connection, needs at least one port, because GL.iNet's shell names
+  170.39.226.219 with its port there; a pipe alone needs none. A start without any port is
+  never GL.iNet's, in a report of any version. A shell to another host of the /24 in that
+  window and on those ports cannot be told apart there. The findings of a shell judged
+  GL.iNet's leave the count; a device counts as with traces only for what else it has.
+  "With traces" in `updated`, `open`, `goodcloud`, `kvm_release` and `series`, and
+  `cleaned`, `sweep` and `hours` follow from that.
+- **The shell's fields** hold all shells of a report together. `shell_started` is the
+  earliest start among all of the device's shell processes, those that are probably GL.iNet's
+  included.
+  `shell_ports` holds the ports of 170.39.226.x: from script 2.63 on those on the shell
+  processes' command lines and of the connections that they and the processes under them
+  hold, before 2.63 those on all lines of level IOC (processes and connections). Where
+  GL.iNet's shell runs next to another one, the start can be that of GL.iNet's shell and the
+  ports can be those of both. From 2.63 on such a report is listed for review; before 2.63 it
+  stays a trace, unless the other shell's ports are on GL.iNet's list too: then the two
+  cannot be told apart. So the dashboard's "Is it still going on" ("Last remote shell
+  started") and its ports card can show GL.iNet's start or ports for a shell outside what
+  GL.iNet confirmed. Telling them apart would need a new report field. The figures `shell`
+  and `pipe` count a shell whoever's it is, so the mix does not change them.
 - **A device** is one device ID. Of its reports, the one with the most traces counts, and
   of those the newest. A report without a device ID counts as a device of its own.
   Reports that `shape()` marks `isTest` count for nothing; a device whose chosen report is
@@ -60,9 +98,9 @@ than the report's `received` comes from a wrong clock and is left out wherever a
 | `updated.*` | Routers / KVM devices in the pool on security firmware: with traces, all. |
 | `open.*` | The same for those not on security firmware. |
 | `cleaned` | Devices (with an ID, test reports left out) with a report with traces on other firmware and, received later, a report on security firmware. Counted as router or KVM by the last of those later reports. `still`: those where one of the later reports has traces. |
-| `shell` | Devices in the pool whose report shows the remote shell (`shape()`'s `shell`). |
+| `shell` | Devices in the pool on which a remote shell to 170.39.226.x was seen, probably GL.iNet's investigation or not: any report of the device (tests left out) with a finding of the shell's process, its pipe `/tmp/f` or a connection to 170.39.226.0/24, or, from script 2.63 on, with the shell's start time, ports or pipe time or a review item of kind `remote-shell` or `glinet-shell` (`shape()`'s `shellSeen`; a `remote-shell` item can also be such a shell to another host). Any report, not only the one that counts: since a shell that is probably GL.iNet's is no trace, the report that counts can be a later one without it. Until 6 December the report that counts decided, and the connections to servers of the malware counted too. |
 | `goodcloud` | Open routers in the pool with `goodcloud` `on`, and `off`: with traces, all. |
-| `pipe` | Reports (tests and security firmware left out) whose `pipe_time` is 22 November or later, by device (ID, else the report): how many devices, how many of them with their latest such time on 24 November or later, the day of the latest time (`2026-11-28`). `last` is `null` when there is none. |
+| `pipe` | Reports (tests and security firmware left out) whose `pipe_time` is 22 November or later, by device (ID, else the report): how many devices, how many of them with their latest such time on 24 November or later, the day of the latest time (`2026-11-28`). `last` is `null` when there is none. The meaning stays: data still went through the pipe of a remote shell to 170.39.226.x at that time, whoever's shell it was. GL.iNet's window ends on 21 November 12:57 UTC; a pipe written later can belong to a shell that started within it. |
 | `newest_command` | The newest `state_file_time` of a report (tests and security firmware left out) whose kinds include `cloud-command`. `null` when there is none. |
 | `backdoor` | Devices (ID, else the report; tests left out) with any report of the older backdoor (`shape()`'s `bd`): how many, how many of them on a `mt2500` by their first such report received, how many with such a report on security firmware. |
 | `kvm_release` | KVM devices in the pool whose firmware matches `V1.10.3 release8` / `V1.10.3 release3`: with traces, all, with kind `marker`. |

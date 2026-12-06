@@ -402,11 +402,11 @@ with that release.
 `https://app.gl-i.net/csa-2026-01-report/dashboard` shows what the reports add up to:
 how many devices have traces and of which kind, when it started, which models and
 firmware builds, the malware's files by fingerprint, and the commands, autostart lines
-and firewall rules the attacker left, with identical ones grouped.
+and firewall rules found, with identical ones grouped.
 
 It has six pages: Overview (the counts, when it started, whether it is still going on,
-how an attack ran), Devices & firmware, Attack (evidence, malware files, ports, what the
-attacker left), Older backdoor, Review (unusual changes, what was marked as probably
+how an attack ran), Devices & firmware, Attack (evidence, malware files, ports, what ran
+and what was left), Older backdoor, Review (unusual changes, what was marked as probably
 safe, known release files) and Reports, a sortable, paged table. A row opens the report
 in a panel beside the table, with arrows to step through the rows; a finding from the
 review list opens there too, and so does the glossary. On a wide window the panel stands
@@ -418,13 +418,43 @@ read it is behind the i next to its title. The arrows at the right of a title sh
 the whole page. Table headings stay in view while the rows scroll.
 
 Beyond the counts it shows how an attack ran (the middle value of each time in the
-reports, with how long the attacker was active and how long it took to find), the ports
+reports, with how long a shell was active and how long it took to find), the ports
 of the remote shells and whether they were handed out in order, and a grid of models by
 firmware versions with the share of devices that had traces. "Copy as advisory YAML"
 turns that grid into the `reported` block of the advisory on gl-i.net. A report that
 carries something no other device has (a file fingerprint, a command, an autostart line)
 is marked "Unusual". Firmware is shown as the version, with beta or rc where there is
 one; the build number and date are in each report.
+
+GL.iNet said on 4 December 2026 that the connections to 170.39.226.219 from 20 November
+19:13 to 21 November 12:57 UTC, to port 5088, 30000-46005, 50000 or 50001, reverse shells
+included, were its own investigation and repair. A remote shell to 170.39.226.x within
+that is probably GL.iNet's investigation, not proof, and no trace; since 6 December
+2026 it is never called safe. Script 2.63 and later judges each shell
+itself (by host, time, port and the loop a process belongs to), sends no finding for any
+shell and lists every shell for review: one that matches what GL.iNet confirmed as a
+review item of kind `glinet-shell`, any other as one of kind `remote-shell`. Any
+`remote-shell` item makes the shell "listed for review"; `glinet-shell` items without one
+make it probably GL.iNet's, and so do the shell's times and ports without any item.
+Where those times or ports lie outside GL.iNet's all the same, or there is a start
+without any port, the dashboard takes a `remote-shell` item for cut from the review list
+and shows the shell as listed for review. Scripts before 2.63 count every shell as a
+trace and name neither the host nor the single processes; for their reports
+`glinetShell()` in `dashboard.html` judges the shell by its times and ports alone (the
+earliest start of its processes and all its ports, or without a start the last write to
+its pipe; a shell with a start, a process or a connection needs at least one port, a pipe
+alone none), and the findings of a shell judged GL.iNet's leave the count. A report says
+"Probably GL.iNet's investigation" or "listed for review" in its line, a tag and its
+findings. Those that are probably GL.iNet's are found by searching `glinet-shell` (the old
+word `glinet-investigation` still works); a running shell that 2.63 listed as
+`remote-shell` has the evidence "Remote shell running, listed for review". The ports card
+shows every shell, GL.iNet's too; the counts, the times and "Is it still going on" leave
+out those that are probably GL.iNet's. A report has one start (the earliest of all
+its shells, GL.iNet's included) and one list of ports for all its shells, so where
+GL.iNet's shell runs next to another, both cards can show GL.iNet's start or ports with
+the other shell (see `docs/figures.md`). "Remote shell still running" counts the running
+shells outside what GL.iNet confirmed, traces of older scripts and those that 2.63
+listed for review as `remote-shell`.
 
 The filters, the page, an open report or finding and a card shown over the whole page
 are kept in the address, so a link shows someone else the same view. Links from before
@@ -619,6 +649,29 @@ one into and a short list to tick by hand.
   names the date of the list, and does not claim that a version closes the hole.
 - Scripts 2.39 and 2.40 printed a longer form, `csa.gl-i.net/2026-01/#v=2.39&p=r&...`.
   It still works.
+- The bits `ps`, `pp` and `cs` mean one thing in codes of scripts before 2.63 and another
+  from 2.63 on; the page reads the version first. Before 2.63 they are a remote shell to
+  170.39.226.219 and what it leaves, which those scripts count as a trace and cannot tell
+  from GL.iNet's investigation. Alone they give "CHECK AGAIN": the page says what GL.iNet
+  said and asks to update the script and run it again. Next to other finds those decide,
+  and the page adds what GL.iNet said.
+- From 2.63 on every remote shell is REVIEW, `glinet-shell` (probably GL.iNet's
+  investigation, not proof) or `remote-shell` (outside what GL.iNet confirmed), and the
+  three bits say what is left of one: `ps` a shell outside what GL.iNet confirmed still
+  runs, `cs` one that matches GL.iNet's details still runs, `pp` no shell runs but its
+  pipe `/tmp/f` is left (only without `ps` and `cs`). They are never an IOC chip. With
+  `ps` or `cs` and nothing else known the verdict is "REMOTE SHELL RUNNING" in yellow:
+  outside what GL.iNet confirmed when `ps` is set, else probably GL.iNet's investigation,
+  not proof. Its steps: save the evidence (`--archive`), restart the device, which ends
+  the shell, run the script again, and if the shell is back, install the firmware again
+  without keeping settings. Next to the malware, the older backdoor, a command or a file
+  the community list knows, that verdict stays and the shell gets a box of its own. `pp`
+  alone leaves the verdict as it is and adds a short note. The text on the other changes
+  listed for review names both kinds too. The page calls no shell safe.
+- The firewall rule and the cloud handler's state file (`fw`, `cc`) give "ATTACKED": a
+  command sent through GL.iNet's cloud ran. The page does not say who sent it, because the
+  trace does not show it, and it does not claim that no remote access is open: a result of
+  2.63 can come from a device on which GL.iNet's shell still runs.
 - The worker puts in the version of the script it serves, and the page warns when a result
   comes from an older one.
 
@@ -663,7 +716,9 @@ model and version are listed only when all of this holds:
 
 A device counts for the firmware of its first report with traces, so that checking,
 upgrading and checking again does not move a trace to the new firmware. "Traces" means
-what the dashboard counts under "With traces": the older backdoor is left out.
+what the dashboard counts under "With traces": the older backdoor is left out, and so is
+a remote shell that is probably GL.iNet's investigation (the dashboard's own rule, `noGlinet()` from
+`src/shape.js`).
 
 The list says nothing per device or per report, and no numbers. It is worked out at most
 every 15 minutes and kept in KV in between. It needs the reports in D1; without the
