@@ -24,16 +24,32 @@ One way of counting, the one the page has used since 21 November:
   any shell: a shell outside what GL.iNet confirmed is a review item of kind `remote-shell`
   (`shellReview`); the shell's fields `shell_started`, `shell_ports` and `pipe_time` without
   such an item mean GL.iNet's. Should those fields lie outside GL.iNet's times and ports all
-  the same, `shape()` takes the item for cut from the list (it holds at most 40) and counts
-  the shell as listed for review. Neither is a trace. Reports of scripts before 2.63 send
+  the same, or give a start without any port, `shape()` takes the item for cut from the list
+  (it holds at most 40), or the shell for one the script missed, and counts the shell as
+  listed for review. Neither is a trace. Reports of scripts before 2.63 send
   the shell as findings of level IOC and name the network 170.39.226.0/24, not the host, nor
   the single processes; for those `shape()` judges the shell by its times and ports alone:
   GL.iNet's when its earliest start (with no start, the last write to its pipe) lies in that
-  window and all its ports are on that list. A shell to another host of the /24 in that
+  window and all its ports are on that list. A shell with a start, or with a finding of its
+  process or its connection, needs at least one port, because GL.iNet's shell names
+  170.39.226.219 with its port there; a pipe alone needs none. A start without any port is
+  never GL.iNet's, in a report of any version. A shell to another host of the /24 in that
   window and on those ports cannot be told apart there. The findings of a shell judged
   GL.iNet's leave the count; a device counts as with traces only for what else it has.
   "With traces" in `updated`, `open`, `goodcloud`, `kvm_release` and `series`, and
   `cleaned`, `sweep` and `hours` follow from that.
+- **The shell's fields** hold all shells of a report together. `shell_started` is the
+  earliest start among all of the device's shell processes, GL.iNet's included.
+  `shell_ports` holds the ports of 170.39.226.x: from script 2.63 on those on the shell
+  processes' command lines and of the connections that they and the processes under them
+  hold, before 2.63 those on all lines of level IOC (processes and connections). Where
+  GL.iNet's shell runs next to another one, the start can be that of GL.iNet's shell and the
+  ports can be those of both. From 2.63 on such a report is listed for review; before 2.63 it
+  stays a trace, unless the other shell's ports are on GL.iNet's list too: then the two
+  cannot be told apart. So the dashboard's "Is it still going on" ("Last remote shell
+  started") and its ports card can show GL.iNet's start or ports for a shell outside what
+  GL.iNet confirmed. Telling them apart would need a new report field. The figures `shell`
+  and `pipe` count a shell whoever's it is, so the mix does not change them.
 - **A device** is one device ID. Of its reports, the one with the most traces counts, and
   of those the newest. A report without a device ID counts as a device of its own.
   Reports that `shape()` marks `isTest` count for nothing; a device whose chosen report is

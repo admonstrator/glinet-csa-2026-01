@@ -431,20 +431,25 @@ GL.iNet said on 4 December 2026 that the connections to 170.39.226.219 from 20 N
 included, were its own investigation and repair. A remote shell to 170.39.226.x within
 that is no trace. Script 2.63 and later judges each shell itself (by host, time, port and
 the loop a process belongs to) and sends no finding for any shell: one outside what
-GL.iNet confirmed is a review item of kind `remote-shell`, and the shell's times and ports
-without such an item mean GL.iNet's. Where those times or ports lie outside GL.iNet's all
-the same, the dashboard takes the item for cut from the review list and shows the shell
-as listed for review. Scripts before 2.63 count every shell as a trace and name neither
-the host nor the single processes; for their reports `glinetShell()` in `dashboard.html`
-judges the shell by its times and ports alone (the earliest start of its processes and
-all its ports, or without a start the last write to its pipe), and the findings of a
-shell judged GL.iNet's leave the count. A report says "GL.iNet investigation, safe" or
-"listed for review" in its line, a tag and its findings. GL.iNet's is found by searching
-`glinet-investigation`; a running shell that 2.63 listed for review has the evidence
-"Remote shell running, listed for review". The ports card shows every shell, GL.iNet's too;
-the counts, the times and "Is it still going on" leave GL.iNet's out. "Remote shell still
-running" counts the running shells outside GL.iNet's investigation, traces of older
-scripts and those that 2.63 listed for review.
+GL.iNet confirmed is a review item of kind `remote-shell`, and the shell's times and
+ports without such an item mean GL.iNet's. Where those times or ports lie outside
+GL.iNet's all the same, or there is a start without any port, the dashboard takes the
+item for cut from the review list and shows the shell as listed for review. Scripts
+before 2.63 count every shell as a trace and name neither the host nor the single
+processes; for their reports `glinetShell()` in `dashboard.html` judges the shell by its
+times and ports alone (the earliest start of its processes and all its ports, or without
+a start the last write to its pipe; a shell with a start, a process or a connection needs
+at least one port, a pipe alone none), and the findings of a shell judged GL.iNet's leave
+the count. A report says "GL.iNet investigation, safe" or "listed for review" in its
+line, a tag and its findings. GL.iNet's is found by searching `glinet-investigation`; a
+running shell that 2.63 listed for review has the evidence "Remote shell running, listed
+for review". The ports card shows every shell, GL.iNet's too; the counts, the times and
+"Is it still going on" leave GL.iNet's out. A report has one start (the earliest of all
+its shells, GL.iNet's included) and one list of ports for all its shells, so where
+GL.iNet's shell runs next to another, both cards can show GL.iNet's start or ports with
+the other shell (see `docs/figures.md`). "Remote shell still running" counts the running
+shells outside GL.iNet's investigation, traces of older scripts and those that 2.63
+listed for review.
 
 The filters, the page, an open report or finding and a card shown over the whole page
 are kept in the address, so a link shows someone else the same view. Links from before

@@ -39,13 +39,13 @@ const WHY = {
   'keep-ref': 'The list of files that a firmware update keeps names the malware’s paths. An update with “keep settings” would carry the malware over.',
   'persistence': 'rc.local or the root crontab differs from the firmware image but does not point to the malware. Often the owner’s own change; it counts as “persistence”, not as a known trace.',
   'process implant': 'A program started from one of the malware’s paths was running during the check.',
-  'process remote-shell': 'A root shell to 170.39.226.x was running: a loop that pipes /bin/sh through /tmp/f and nc. Whoever is at the other end can type commands on the device. ' + GL_SAYS + 'A shell within those times and ports shows as GL.iNet’s and is no trace; one listed here is outside them, or has no time.',
+  'process remote-shell': 'A root shell to 170.39.226.x was running: a loop that pipes /bin/sh through /tmp/f and nc. Whoever is at the other end can type commands on the device. ' + GL_SAYS + 'A shell within those times and ports shows as GL.iNet’s and is no trace; one listed here is outside them, or has no time or no port.',
   'process quick-check': 'The process GL.iNet named in its forum check was running: crond -i /tmp/.log.',
   'process replaced-tool': 'A system tool that had been swapped for another program was running.',
   'pipe': '/tmp/f is the named pipe the remote shell talks through. It stays until the next restart, so it shows that the shell ran since the last boot, even when it is no longer running. It goes with its shell: when that is GL.iNet’s investigation, so is the pipe.',
   'connection': 'An open TCP connection, or one being tried, to 170.39.226.0/24, the network the remote shells connect to, or to a server of the malware. A connection of a shell that is GL.iNet’s investigation is no trace.',
-  'glinet-investigation': GL_SAYS + 'Such a shell is no trace of the attack. Script 2.63 and later judges each shell itself, by host, time, port and the loop a process belongs to: it shows GL.iNet’s as INFO and lists any other for review. Reports of older scripts name neither the host nor the single processes: there a shell counts as GL.iNet’s when its earliest start (with no start, the last write to its pipe) lies in that time and all its ports are on that list. Other shells in those reports stay traces.',
-  'remote-shell': 'Script 2.63 and later: a remote shell to 170.39.226.x was running during the check (its process or its connection) outside what GL.iNet confirmed as its own: at another time, to another port or host, or with a port that cannot be read. The script lists it for review, not as a known trace; its output on the device says why. ' + GL_SAYS,
+  'glinet-investigation': GL_SAYS + 'Such a shell is no trace of the attack. Script 2.63 and later judges each shell itself, by host, time, port and the loop a process belongs to: it shows GL.iNet’s as INFO and lists any other for review. Reports of older scripts name neither the host nor the single processes: there a shell counts as GL.iNet’s when its earliest start (with no start, the last write to its pipe) lies in that time and all its ports are on that list. A shell with a start, a process or a connection needs at least one port; a pipe alone needs none. Other shells in those reports stay traces.',
+  'remote-shell': 'Script 2.63 and later: a remote shell was running during the check (its process or its connection) outside what GL.iNet confirmed as its own: at another time, to another port or host, listening for connections, or with a port that cannot be read. The script lists it for review, not as a known trace; its output on the device says why. ' + GL_SAYS,
   'fw-rule': 'nat:SDWAN_IP_MAPPING is a chain in the NAT table of the firewall. GL.iNet’s cloud client fills it for the AstroWarp / SD-WAN IP mapping. The attack came in as a made-up “address” for such a rule, which the client passed to the shell unchecked. The leftover rule that maps 127.0.0.1 to 127.0.0.1 shows that such a command ran, not who sent it: the command users found opening a remote shell to 170.39.226.219 began with this rule. RemoteToHome found this by reading the client’s code; GL.iNet has not confirmed it.',
 };
 const FIELD_WHY = {
@@ -103,14 +103,20 @@ const SHELL_FINDING = /^(process remote-shell|pipe \/tmp\/f|connection 170\.39\.
 // GL.iNet's shell the report keeps only the fields shell_started, shell_ports and pipe_time.
 const judged = (r) => { const v = /^(\d+)\.(\d+)/.exec(r.tool || ''); return !!v && (+v[1] > 2 || (+v[1] === 2 && +v[2] >= 63)); };
 const shellItems = (r) => [].concat(r.review_items || []).filter((i) => i && i.kind === 'remote-shell');
+// the findings of a shell that name its port in the script's output: its processes, its connections
+const PORTED_FINDING = /^(process remote-shell|connection 170\.39\.226\.0\/24)$/;
 // A shell by its times and ports alone, as the reports of scripts before 2.63 allow: GL.iNet's
 // when its earliest start (with no start: the last write to its pipe) lies in that window and
-// every port is on that list (no port is fine). A time that cannot be read lies outside.
-// Those reports name the network (170.39.226.0/24), not the host, and not the single
+// every port is on that list. A time that cannot be read lies outside. A shell with a start,
+// or with a finding of its process or connection, needs at least one port: the script reads
+// the ports from the shell's command lines and connections, where GL.iNet's shell names
+// 170.39.226.219 with its port, so a shell without one is another shell. A pipe alone has no
+// port. Those reports name the network (170.39.226.0/24), not the host, and not the single
 // processes, so neither is checked here.
 function glinetShell(r) {
-  const s = ts(r.shell_started), t = isNaN(s) ? ts(r.pipe_time) : s;
-  return t >= GLINET_FROM && t < GLINET_UNTIL && [].concat(r.shell_ports || []).every((p) => GLINET_PORTS.some(([a, b]) => p >= a && p <= b));
+  const s = ts(r.shell_started), t = isNaN(s) ? ts(r.pipe_time) : s, ports = [].concat(r.shell_ports || []);
+  const ported = !!r.shell_started || [].concat(r.findings || []).some((f) => PORTED_FINDING.test(f));
+  return t >= GLINET_FROM && t < GLINET_UNTIL && (ports.length > 0 || !ported) && ports.every((p) => GLINET_PORTS.some(([a, b]) => p >= a && p <= b));
 }
 // A report (tool, ioc, findings and the shell's times) without the findings of a shell that
 // is GL.iNet's: gives the count of known traces and the findings that are left, and those
@@ -144,8 +150,9 @@ function shape(x) {
   // and its findings leave the count. From 2.63 on the script's judgment stands: a review item
   // of kind remote-shell means a shell outside what GL.iNet confirmed, listed for review
   // (shellReview); the shell's fields without one mean GL.iNet's. Should those fields lie
-  // outside GL.iNet's times and ports all the same, the item may have been cut from the list
-  // (it holds at most 40): then the shell counts as listed for review, never as GL.iNet's.
+  // outside GL.iNet's times and ports all the same, or give a start without any port, the
+  // item may have been cut from the list (it holds at most 40), or the script missed a shell
+  // that names no port: then the shell counts as listed for review, never as GL.iNet's.
   // shellSeen: a shell to 170.39.226.x was seen, GL.iNet's or not (the figures count it).
   const hadShell = r.findings.some((f) => SHELL_FINDING.test(f)), fields = !!(r.shell_started || r.pipe_time || r.shell_ports.length), ng = noGlinet(r), items = judged(r) ? shellItems(r) : [];
   if (judged(r)) { r.shellReview = items.length > 0 || (fields && !glinetShell(r)); r.glinet = fields && !r.shellReview && !hadShell; }
@@ -218,4 +225,4 @@ function story(r) {
   return [s.join(' ') || 'Known traces found.', g].filter(Boolean).join(' ');
 }
 export { shape, ts, noGlinet };
-export const SHAPE_SHA256 = '37d4d9aea80dbf3be66ee0ad9072c6e44253d4443197b373a76acd702835c07c';
+export const SHAPE_SHA256 = '8595f7a2f9657501a0bcae50d9905b36df010943c1a58585704b618945292c5a';
