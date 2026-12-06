@@ -35,20 +35,41 @@ Part of the [gl-helper triage script](../README.md).
   replaced a whole directory, the base image's files in it are not listed as removed. A
   file whose mode or owner changed but not its content is not listed (`chmod 4755
   /bin/busybox` does not show).
-- Whether a remote shell to `170.39.226.219` was GL.iNet's investigation is judged only by
-  what GL.iNet's post of December 4, 2026 gives: the address, the ports and the time
-  (since 2.63). The start of a process is reckoned from the device's clock as it is now,
-  so a clock that is set wrong moves it. Only the loop's own processes (its `cat`, its
-  `sh -i`, its `nc`) are judged with the loop, whenever they started, so an `nc` that
-  the loop started again after the window still counts as GL.iNet's while it only tries
-  to connect; a process sent through the loop's interactive shell is judged by its own
-  start. Parents are read from `/proc`: a process whose parent cannot be read, or that
-  runs under a program that is no shell (`timeout`, `nohup`), is judged on its own. A
-  loop that runs from a script file names nothing itself, so while its `nc` is being
-  started again it is `REVIEW` for that run. Which program listens or connects is read
-  from the command line of `nc`, `ncat`, `netcat`, `telnet` and `socat`; other programs
-  (`telnetd`, `dropbear`) that run under the shell are not judged as part of it. A shell
-  that matches is called safe on GL.iNet's word; the script cannot tell who ran it.
+- Whether a remote shell to `170.39.226.219` matches what GL.iNet confirmed as its
+  investigation is judged only by what GL.iNet's post of December 4, 2026 gives: the
+  address, the ports and the time (since 2.63). A shell that matches is listed as
+  `REVIEW glinet-shell` with the note "probably GL.iNet's investigation", and is never
+  cleared: the script cannot see who was at the other end, so the note is no proof. The
+  note can also be wrong, in either direction. Both kinds of shell are `REVIEW` and
+  neither changes the verdict, so a wrong note changes the words, not the result:
+  - The start of a process is reckoned from the device's clock as it is now, so a clock
+    that is set wrong moves it.
+  - Only the loop's own processes (its `cat`, its `sh -i`, its `nc`) are judged with the
+    loop, whenever they started, so an `nc` that the loop started again after the window
+    still matches while it only tries to connect. A process sent through the loop's
+    interactive shell is judged by its own start.
+  - Parents are read from `/proc` after the processes were listed. A part of the loop
+    that ends in between (the loop starts `nc` again whenever a connection ends), or whose
+    parent cannot be read, is judged on its own, so a loop that matches can be listed as
+    `remote-shell` for that run. A process under a program that is no shell (`timeout`,
+    for example) is judged on its own as well. A loop that runs from a script file names
+    nothing itself, so while its `nc` is being started again it is `remote-shell` for that
+    run. Running the script again shows whether it was only that.
+  - Where a tool connects to and whether it listens is read from the command line of
+    `nc`, `ncat`, `netcat`, `telnet` and `socat`, in their common forms. An IPv4 address
+    written other than as four numbers with dots, some short forms of `socat` addresses,
+    and other servers or downloads started in the loop's own line are not read as
+    something that speaks against the loop; a command counts as a firewall command (whose
+    addresses do not count) when it names `iptables` anywhere. A process that took the
+    place of a part of the loop keeps the loop's start, and two loops under the same
+    script, where that script started before the window, are judged together by the
+    earlier start. In these cases a shell outside what GL.iNet confirmed can get the note
+    "probably GL.iNet's investigation".
+  - A command sent through the loop's interactive shell is found only when its command
+    line names `170.39.226.` or `/tmp/f`, or it is one of the tools of GL.iNet staff's
+    process check (`nc`, `netcat`, `socat`, `sh -i`, `mkfifo`). Other programs started
+    through it are not listed as part of the shell; they are checked like any other
+    program (where it comes from, its connections).
 - The script cannot see anything outside the device, such as changes on an attached
   computer or on the cloud account.
 - The [fingerprint check](lookup.md) (since 2.60) knows only what the community list

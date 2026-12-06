@@ -18,21 +18,23 @@ The report contains:
   finding,
 - whether GL.iNet's quick check hit, and for the remote shell: the earliest start among
   the processes that name `170.39.226.0/24` or the pipe `/tmp/f` (`shell_started`). That
-  is one start for all of them, GL.iNet's and any other together: a shell outside
-  GL.iNet's details that started later next to GL.iNet's loop does not show in it, only
+  is one start for all of them, of either kind together: a shell outside GL.iNet's
+  details that started later next to a loop that matches them does not show in it, only
   in its item for review below. The ports of `170.39.226.0/24` on their command lines and
   of the connections to that network held by them or by any process below them
   (`shell_ports`; not the port of another program's connection to that network). A shell
   over `/tmp/f` that names no address of that network gives a start and no port. And the
-  time of the pipe `/tmp/f` (`pipe_time`). Since 2.63 these are filled whether the shell
-  is GL.iNet's investigation (`INFO`) or outside it (`REVIEW`), see
-  [indicators.md](indicators.md#running-processes).
-  The shell is no longer among the `IOC` and `PERSIST` findings. Every trace of it that
-  is outside GL.iNet's details is among the `REVIEW` items below, with the kind
-  `remote-shell`: a process by its kind alone, the pipe as `/tmp/f`, a connection by its
-  address and port. So in a report of 2.63 or later these three fields without such an
-  item mean GL.iNet's investigation, and are no trace. Up to 2.62 they came only from a
-  shell reported as `IOC`,
+  time of the pipe `/tmp/f` (`pipe_time`). Since 2.63 these are filled for a shell of
+  either kind, see [indicators.md](indicators.md#running-processes).
+  The shell is no longer among the `IOC` and `PERSIST` findings. Every trace of it is
+  among the `REVIEW` items below, first among them: with the kind `glinet-shell` where it
+  matches what GL.iNet confirmed as its investigation ("probably GL.iNet's
+  investigation"), with `remote-shell` where it does not. Either way a process goes by its
+  kind alone, the pipe as `/tmp/f`, a connection by its address and port. So in a report
+  of 2.63 or later a `remote-shell` item means a trace outside what GL.iNet confirmed, and
+  `glinet-shell` items without one mean a shell that is probably GL.iNet's investigation;
+  neither is a trace of the attack. Up to 2.62 these three fields came only from a shell
+  reported as `IOC`,
 - for the implant's own files and for replaced system tools the SHA-256, the size and two
   times: when the file was last written (mtime) and when its entry last changed on the
   device (ctime). The first can be set back with `touch`, the second cannot, so the two

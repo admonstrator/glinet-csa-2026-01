@@ -33,9 +33,10 @@ This script checks a GL.iNet router or KVM (RM1 family) for that malware, known 
 "gl-helper", for the remote shell users reported on routers, and for an older backdoor
 (`urandom_seed` / `ulogd`) that forum users found while looking. GL.iNet has since said
 that the remote shell, where it matches the time, address and ports it gave, was its own
-investigation; the script shows a shell that matches them and connects nowhere else as
-"GL.iNet investigation, safe", and any other as a change to review, with a line under the
-verdict while it still runs ([details](docs/indicators.md#running-processes)).
+investigation. The script cannot see who was at the other end: it lists a shell that
+matches them for review as "probably GL.iNet's investigation", and any other as a remote
+shell outside what GL.iNet confirmed, each with a line under the verdict while it still
+runs ([details](docs/indicators.md#running-processes)).
 
 By [Admon](https://forum.gl-inet.com/u/admon/), [RemoteToHome Consulting](https://remotetohome.io)
 and users of GL.iNet's forum. See [Credits](#-credits).
@@ -119,8 +120,8 @@ traces it leaves on purpose, `cloud-command` and `installer-trace`, may still be
 |---|---|
 | `IOC` | A known indicator. `--fix` removes it. |
 | `PERSIST` | A changed `rc.local` or root crontab. `--fix` resets it only when the malware itself was found. |
-| `REVIEW` | An unusual change. Reported, never modified. `remote-shell`: a trace of the remote shell outside what GL.iNet says was its investigation. |
-| `INFO` | Context, for example files installed by a package. `glinet-investigation`: the remote shell GL.iNet says was its own investigation, safe. |
+| `REVIEW` | An unusual change. Reported, never modified. `glinet-shell`: a trace of the remote shell that matches what GL.iNet confirmed as its own investigation, probably GL.iNet's, not proof. `remote-shell`: a trace of the remote shell outside what GL.iNet confirmed. |
+| `INFO` | Context, for example files installed by a package. |
 
 ---
 

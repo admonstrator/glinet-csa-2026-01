@@ -5,7 +5,8 @@ Part of the [gl-helper triage script](../README.md).
 `gl-triage-<host>-<time>.tar.gz` contains the report, the findings, a listing and
 SHA-256 hashes of the whole overlay upper layer, a full copy of the upper layer (up to
 64 MiB), copies of all finding paths, process list with socket owners, decoded TCP
-connections, the firewall rules and configuration, `/proc/<pid>/` data and the binary of implant processes, kernel and system
+connections, the firewall rules and configuration, `/proc/<pid>/` data and the binary of implant processes and,
+since 2.63, of every process of the remote shell (`glinet-shell` or `remote-shell`), kernel and system
 logs, and a `MANIFEST.sha256`. When there were files to ask the
 [fingerprint check](lookup.md) about (since 2.60), `evidence/lookup.txt` says what came of
 it, with the request when it was sent and the answer when it was used.
