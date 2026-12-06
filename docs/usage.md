@@ -43,13 +43,13 @@ Findings are labeled:
   rule of a command from the cloud both files stay as they are.
 - `REVIEW`: unusual change. Archived and reported, never modified. The one exception is
   the malware's own lines in `/etc/firewall.user` and `/etc/firewall.d` (see [Firewall](indicators.md#firewall)).
-  `remote-shell` is a trace of the remote shell to `170.39.226.0/24` outside what GL.iNet
-  says was its investigation, with the reason (since 2.63). While such a shell still
-  runs, a line under the verdict and a step under "Next steps" say so, with any verdict.
-- `INFO`: context, for example files installed by a package. `glinet-investigation` is the
-  remote shell to `170.39.226.219` that GL.iNet says was its own investigation, "GL.iNet
-  investigation, safe" (since 2.63, see [Running processes](indicators.md#running-processes)).
-  It counts for no verdict and `--fix` leaves it.
+  Two kinds belong to the remote shell to `170.39.226.0/24` (since 2.63, see
+  [Running processes](indicators.md#running-processes)): `glinet-shell` is a trace that
+  matches what GL.iNet confirmed as its own investigation, "probably GL.iNet's
+  investigation", not proof; `remote-shell` is one outside it, with the reason. While such
+  a shell still runs, a line under the verdict and a step under "Next steps" say so, with
+  any verdict; its pipe alone gets a line under the verdict too.
+- `INFO`: context, for example files installed by a package.
 
 Below the findings the report lists, under "Credentials on this device", the keys and VPN
 profiles stored on the device: root's SSH client keys with their fingerprint, WireGuard

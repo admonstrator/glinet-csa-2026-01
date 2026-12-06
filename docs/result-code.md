@@ -30,9 +30,10 @@ after a dash (`csa.gl-i.net/#AA006011D-2PJ2W`, since 2.45). With them the page s
 newer firmware exists for the device, from the list of
 [firmware.gl-i.net](https://firmware.gl-i.net/). The first nine work without them.
 
-Since 2.63 the remote shell to `170.39.226.0/24` gives no kind in the code: it is
-GL.iNet's investigation (`INFO`) or a change for review, never `IOC` (see
-[indicators.md](indicators.md#running-processes)). The kinds for its process, its pipe and
+Since 2.63 the remote shell to `170.39.226.0/24` gives no kind in the code: it is a
+change for review, `glinet-shell` (probably GL.iNet's investigation) or `remote-shell`
+(outside what GL.iNet confirmed), never `IOC`, and sets the part for review like any
+other (see [indicators.md](indicators.md#running-processes)). The kinds for its process, its pipe and
 its connection now come only from codes of older versions, and the page still reads them.
 
 No path, no name, no serial number, no ID: nothing in the code tells this device from

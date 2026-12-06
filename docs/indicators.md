@@ -171,7 +171,9 @@ that outbound connections to `170.39.226.219`, reverse shells included, between
 30000-46005, 50000 or 50001, were its own investigation and remediation (port 5088 was
 device repair), and: "This confirmation applies only to the activity identified by these
 details." The start of about 21:40 UTC measured above lies in that window. Since 2.63
-the script judges the shell by these details, and never reports it as `IOC`:
+the script judges the shell by these details, and never reports it as `IOC`. It cannot
+see who was at the other end, so a shell that matches them is listed for review as
+"probably GL.iNet's investigation", not cleared:
 
 - A process that names the address or `/tmp/f` belongs to the shell only when it is
   built like the reported one: `nc`, `netcat` or `socat`, `mkfifo`, `sh -i`, or
@@ -185,16 +187,17 @@ the script judges the shell by these details, and never reports it as `IOC`:
   later belong to the loop. The loop's start is that of its top process; where that is a
   script file that started before GL.iNet's window, the earliest start among the loop's
   own processes counts. A process that started later and runs under no such loop is
-  judged on its own, also when GL.iNet's loop runs next to it.
+  judged on its own, also when a loop that matches GL.iNet's details runs next to it.
 - A process below an interactive shell (`sh -i`, or a shell with nothing to run that
   reads its commands from the pipe) was sent through that shell, and is a loop of its
-  own: it is judged by its own start and its own command line. Under GL.iNet's shell and
-  started in GL.iNet's window it is GL.iNet's; started later it is `REVIEW remote-shell`,
+  own: it is judged by its own start and its own command line. Under a shell that matches
+  GL.iNet's details and started in GL.iNet's window it matches as well
+  (`REVIEW glinet-shell`); started later it is `REVIEW remote-shell`,
   "a command run through the shell after GL.iNet's window". Under a shell outside
   GL.iNet's details it is `REVIEW` as well.
-- GL.iNet's shell needs positive proof: at least one process of the loop names
+- A match needs positive proof: at least one process of the loop names
   `170.39.226.219` with a port of GL.iNet's list that can be read (a command sent through
-  GL.iNet's shell has this from that shell). Every process of a loop, tools included, is
+  such a shell has this from that shell). Every process of a loop, tools included, is
   also checked on its own command line: every address of `170.39.226.0/24` must be
   `170.39.226.219` with such a port, so an address without a port, as in
   `wget http://170.39.226.219/x.sh` or `telnet 170.39.226.219`, does not match. No other
@@ -207,52 +210,63 @@ the script judges the shell by these details, and never reports it as `IOC`:
   not count against it. A loop that runs from a script file names nothing itself: while
   its `nc` is being started again, it is `REVIEW` for that run.
 - A loop that matches all of this, with a start in GL.iNet's window (the minute 12:57
-  counts in full), is `INFO glinet-investigation`, "GL.iNet investigation, safe", each of
-  its processes with its start. Such a shell still runs, and the processes that name the
-  address keep trying to reach it, until a restart ends it. Every other process of the
-  shell is `REVIEW remote-shell` and says why: a start before or after the window, a
-  start that cannot be read or a clock that was not set, another port, a port that cannot
-  be read, another address or host ("it names 203.0.113.9"), a port it listens on,
-  nothing in it that names `170.39.226.219` with a port of the list, a command run
-  through the shell after the window, or a loop above it that is outside GL.iNet's
-  details. What the processes run is checked like any other program: a replaced applet,
+  counts in full), is `REVIEW glinet-shell`, each of its processes with its start. The
+  text starts with "probably GL.iNet's investigation:" and says that the shell lies
+  within what GL.iNet confirmed on December 4, 2026, and that this is no proof: the script
+  cannot see who was at the other end. Such a shell still runs until a restart ends it.
+  Every other process of the shell is `REVIEW remote-shell` and says why: a start before
+  or after the window, a start that cannot be read or a clock that was not set, another
+  port, a port that cannot be read, another address or host ("it names 203.0.113.9"), a
+  port it listens on, nothing in it that names `170.39.226.219` with a port of the list,
+  a command run through the shell after the window, or a loop above it that is outside
+  GL.iNet's details. What the processes run is checked like any other program: a replaced applet,
   a deleted program, one from a RAM disk or one that is not in the base image is listed as
   well. Tools of remote shells with no process of the shell in their loop are no remote
   shell: each is `REVIEW` as before (see below).
 - A connection to `170.39.226.0/24`, open or attempted, follows the process that holds
-  it, or the loop that process belongs to: `INFO glinet-investigation` when that is
-  GL.iNet's shell and the connection goes to `170.39.226.219` on a port of the list,
-  `REVIEW remote-shell` otherwise, with the address and port. A connection whose other
-  end answered (established, not only attempted) is GL.iNet's only when the process that
+  it, or the loop that process belongs to: `REVIEW glinet-shell` when that is a shell
+  that matches GL.iNet's details and the connection goes to `170.39.226.219` on a port of
+  the list, `REVIEW remote-shell` otherwise, with the address and port. A connection whose
+  other end answered (established, not only attempted) matches only when the process that
   holds it started in GL.iNet's window: the server was suspended on November 21, so an
   answer after the window comes from whoever has the address now ("the other end
-  answered after GL.iNet's window"). An attempt of GL.iNet's loop stays `INFO`. The loop
-  can start `nc` again after the scan of the processes, so the process that holds a
+  answered after GL.iNet's window"). An attempt of such a loop stays `glinet-shell`. The
+  loop can start `nc` again after the scan of the processes, so the process that holds a
   socket may be missing from it: such a socket is looked up once more by its inode in
   the open files of every process, and only a socket that is still without a process is
-  `REVIEW` for that.
+  `REVIEW remote-shell` for that.
 - The pipe `/tmp/f` stays after the shell was stopped and only goes away at a restart,
   so it shows that a shell ran since the last boot. Its time is when data last went
   through it. It goes with the shell that uses it now (by its command line or an open
   file): `REVIEW remote-shell` when a shell outside GL.iNet's details uses it,
-  `INFO glinet-investigation` when GL.iNet's shell does (the loop makes the pipe anew, so
-  its time can be recent). With no shell that uses it, it is `INFO glinet-investigation`
-  when its time lies in GL.iNet's window and `REVIEW remote-shell` otherwise.
+  `REVIEW glinet-shell` when a shell that matches them does (the loop makes the pipe
+  anew, so its time can be recent). With no shell that uses it, it is
+  `REVIEW glinet-shell` when its time lies in GL.iNet's window and `REVIEW remote-shell`
+  otherwise.
 
-None of these counts for a verdict. `--fix` ends and removes none of them, and none is in
-the report's list of findings or in the result code. A device with GL.iNet's shell and
-nothing else gets the clean verdict, with a line under it that GL.iNet says the shell
-(or, when no shell runs any more, its pipe) was its own. A trace outside GL.iNet's
-details is among the report's items for review, as `remote-shell`. A remote shell outside
-GL.iNet's details that still runs (one of its processes, or a connection a shell holds)
-gets a line of its own under the verdict, also after `--fix`, a line in the legend, and a
-step under "Next steps", also when nothing else was found: keep the evidence, then
-restart, which ends the shell, and run the script again. Its pipe alone gets a line under
-the verdict as well. The level, the verdict and the result code stay as they are. The
-report still carries the shell's earliest start, its ports and the time of its pipe, at
-either level (`shell_started`, `shell_ports`, `pipe_time`, see
+Both kinds are `REVIEW` like any other item for review, and none counts for a verdict:
+`--fix` ends and removes none of them, none is in the report's list of findings or among
+the kinds of the result code, and they set its part for review. A device with nothing
+else gets the clean verdict. A shell of either kind that still runs (one of its
+processes, or a connection a shell holds) gets a line under the verdict, also after
+`--fix`, and its pipe alone gets one when no shell runs any more:
+
+```text
+   Found: a remote shell outside what GL.iNet confirmed, still running (REVIEW remote-shell).
+   Found: a remote shell, still running, probably GL.iNet's investigation (REVIEW glinet-shell).
+   Found: the pipe of a remote shell, probably GL.iNet's investigation (REVIEW glinet-shell).
+```
+
+Where both kinds were found, both lines stand there. Each kind has a line in the legend,
+and a shell that still runs a step under "Next steps", also when nothing else was found:
+keep the evidence, then restart, which ends the shell, and run the script again. Both are
+among the report's items for review, as `glinet-shell` and `remote-shell`. The report
+also carries the shell's earliest start, its ports and the time of its pipe, of either
+kind (`shell_started`, `shell_ports`, `pipe_time`, see
 [anonymous-report.md](anonymous-report.md)). The evidence archive keeps `/proc/<pid>` of
-every process of the shell. No option moves the window or the ports.
+every process of the shell. No option moves the window or the ports. Where the note
+"probably GL.iNet's investigation" can be wrong, in either direction, is listed in
+[limitations.md](limitations.md).
 
 `/etc/mp_ip_mapping_info` is the state file that the cloud handler writes at the end of
 each run. The attack's message leaves it empty, and the file stays after a restart while
