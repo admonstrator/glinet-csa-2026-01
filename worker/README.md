@@ -402,11 +402,11 @@ with that release.
 `https://app.gl-i.net/csa-2026-01-report/dashboard` shows what the reports add up to:
 how many devices have traces and of which kind, when it started, which models and
 firmware builds, the malware's files by fingerprint, and the commands, autostart lines
-and firewall rules the attacker left, with identical ones grouped.
+and firewall rules found, with identical ones grouped.
 
 It has six pages: Overview (the counts, when it started, whether it is still going on,
-how an attack ran), Devices & firmware, Attack (evidence, malware files, ports, what the
-attacker left), Older backdoor, Review (unusual changes, what was marked as probably
+how an attack ran), Devices & firmware, Attack (evidence, malware files, ports, what ran
+and what was left), Older backdoor, Review (unusual changes, what was marked as probably
 safe, known release files) and Reports, a sortable, paged table. A row opens the report
 in a panel beside the table, with arrows to step through the rows; a finding from the
 review list opens there too, and so does the glossary. On a wide window the panel stands
@@ -418,13 +418,25 @@ read it is behind the i next to its title. The arrows at the right of a title sh
 the whole page. Table headings stay in view while the rows scroll.
 
 Beyond the counts it shows how an attack ran (the middle value of each time in the
-reports, with how long the attacker was active and how long it took to find), the ports
+reports, with how long a shell was active and how long it took to find), the ports
 of the remote shells and whether they were handed out in order, and a grid of models by
 firmware versions with the share of devices that had traces. "Copy as advisory YAML"
 turns that grid into the `reported` block of the advisory on gl-i.net. A report that
 carries something no other device has (a file fingerprint, a command, an autostart line)
 is marked "Unusual". Firmware is shown as the version, with beta or rc where there is
 one; the build number and date are in each report.
+
+GL.iNet said on 4 December 2026 that the connections to 170.39.226.219 from 20 November
+19:13 to 21 November 12:57 UTC, to port 5088, 30000-46005, 50000 or 50001, reverse shells
+included, were its own investigation and repair. A remote shell to 170.39.226.x within
+that (`glinetShell()` in `dashboard.html`: by the earliest start of its processes and all
+its ports, or without a start by the last write to its pipe) is no trace: its findings
+leave the count, also in reports of scripts before 2.63, which counted it as one. The
+report says "GL.iNet investigation, safe" in its line, a tag and its findings, and is
+found by searching `glinet-investigation`. A shell outside that stays a trace; script
+2.63 sends no finding for either, only the times and ports, and lists a shell outside
+for review, which the report then says. The ports card shows every shell, GL.iNet's too;
+the counts, the times and "Is it still going on" leave GL.iNet's out.
 
 The filters, the page, an open report or finding and a card shown over the whole page
 are kept in the address, so a link shows someone else the same view. Links from before
@@ -619,6 +631,10 @@ one into and a short list to tick by hand.
   names the date of the list, and does not claim that a version closes the hole.
 - Scripts 2.39 and 2.40 printed a longer form, `csa.gl-i.net/2026-01/#v=2.39&p=r&...`.
   It still works.
+- A remote shell to 170.39.226.219 and what it leaves (`ps`, `pp`, `cs`) come only from
+  scripts before 2.63, which cannot tell GL.iNet's investigation from another shell. Alone
+  they give "CHECK AGAIN": the page says what GL.iNet said and asks to update the script
+  and run it again. Next to other finds those decide, and the page adds what GL.iNet said.
 - The worker puts in the version of the script it serves, and the page warns when a result
   comes from an older one.
 
@@ -663,7 +679,9 @@ model and version are listed only when all of this holds:
 
 A device counts for the firmware of its first report with traces, so that checking,
 upgrading and checking again does not move a trace to the new firmware. "Traces" means
-what the dashboard counts under "With traces": the older backdoor is left out.
+what the dashboard counts under "With traces": the older backdoor is left out, and so is
+a remote shell of GL.iNet's investigation (the dashboard's own rule, `noGlinet()` from
+`src/shape.js`).
 
 The list says nothing per device or per report, and no numbers. It is worked out at most
 every 15 minutes and kept in KV in between. It needs the reports in D1; without the
