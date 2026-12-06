@@ -116,7 +116,8 @@ This script also detects:
   addresses,
 - connections to `170.39.226.0/24` that are attempted but not answered: the server was
   suspended on November 21, so a shell loop that still runs never gets through. They are
-  judged like open ones (see [Running processes](#running-processes)),
+  judged like open ones, except that an attempt cannot have been answered after
+  GL.iNet's window (see [Running processes](#running-processes)),
 - Tailscale from the [community Tailscale updater](https://github.com/Admonstrator/glinet-tailscale-updater)
   is not counted as a change (`INFO updater-file`). The script recognizes it without
   running it: the uncompressed build by its version string (`tiny.by.admon`), the
@@ -176,33 +177,60 @@ the script judges the shell by these details, and never reports it as `IOC`:
   built like the reported one: `nc`, `netcat` or `socat`, `mkfifo`, `sh -i`, or
   `cat /tmp/f`. An owner's `tcpdump` or `grep` for the address is `REVIEW` as before and
   is not stopped (since 2.53, [#7](https://github.com/admonstrator/glinet-csa-2026-01/issues/7)).
-- Each such process is judged by its own start, or as part of the loop that started it:
-  a process whose parent, or a parent of that, is another process of the shell is judged
-  with that one (the parent comes from `PPid` in `/proc/<pid>/status`). So the loop's
-  `cat /tmp/f`, its `/bin/sh -i` and an `nc` that the loop starts again later belong to
-  the loop, and so does a tool of remote shells running under it (it is not listed again
-  as such a tool). A process that started later and runs under no such loop is judged on
-  its own, also when GL.iNet's loop runs next to it.
-- On each process's own command line, every address of `170.39.226.0/24` must be
-  `170.39.226.219` with a port of GL.iNet's list that can be read. An address without a
-  port, as in `wget http://170.39.226.219/x.sh` or `telnet 170.39.226.219`, does not
-  match. A command line without such an address (`cat /tmp/f`, `/bin/sh -i`) does not
-  count against it. One that also names a server of the malware never matches, and is
-  judged for that server as well (see above).
-- A process that matches all of this, with a start in GL.iNet's window (the minute 12:57
-  counts in full) or under a loop that does, is `INFO glinet-investigation`, "GL.iNet
-  investigation, safe", with its start. Such a shell still runs, and the processes that
-  name the address keep trying to reach it, until a restart ends it. Every other process
-  of the shell is `REVIEW remote-shell` and says why: a start before or after the window,
-  a start that cannot be read or a clock that was not set, another port, a port that
-  cannot be read, another address of the network, or a loop above it that is outside
-  GL.iNet's details. What the processes run is checked like any other program: a replaced
-  applet, a deleted program, one from a RAM disk or one that is not in the base image is
-  listed as well.
+- The processes of one shell form its loop. A process belongs to the loop of the
+  processes above it (the parent comes from `PPid` in `/proc/<pid>/status`), through
+  other processes of the shell, tools of remote shells (`nc`, `netcat`, `socat`,
+  `/bin/sh -i`, `mkfifo`) and shells that run a command or a script (`sh -c`, `sh file`).
+  So the loop's `cat /tmp/f`, its `/bin/sh -i` and an `nc` that the loop starts again
+  later belong to the loop. The loop's start is that of its top process; where that is a
+  script file that started before GL.iNet's window, the earliest start among the loop's
+  own processes counts. A process that started later and runs under no such loop is
+  judged on its own, also when GL.iNet's loop runs next to it.
+- A process below an interactive shell (`sh -i`, or a shell with nothing to run that
+  reads its commands from the pipe) was sent through that shell, and is a loop of its
+  own: it is judged by its own start and its own command line. Under GL.iNet's shell and
+  started in GL.iNet's window it is GL.iNet's; started later it is `REVIEW remote-shell`,
+  "a command run through the shell after GL.iNet's window". Under a shell outside
+  GL.iNet's details it is `REVIEW` as well.
+- GL.iNet's shell needs positive proof: at least one process of the loop names
+  `170.39.226.219` with a port of GL.iNet's list that can be read (a command sent through
+  GL.iNet's shell has this from that shell). Every process of a loop, tools included, is
+  also checked on its own command line: every address of `170.39.226.0/24` must be
+  `170.39.226.219` with such a port, so an address without a port, as in
+  `wget http://170.39.226.219/x.sh` or `telnet 170.39.226.219`, does not match. No other
+  IPv4 address (one in a firewall command does not count: the reported loop starts with
+  the rule `iptables ... -d 127.0.0.1 ...`), no host name for `nc`, `ncat`, `netcat`,
+  `telnet` or `socat`, no
+  `/dev/tcp/` to anywhere else, nothing that listens (`nc -l`, `nc -p` without a target,
+  `socat TCP-LISTEN`), and no server of the malware (that one is judged for the server as
+  well, see above). A command line without any address (`cat /tmp/f`, `/bin/sh -i`) does
+  not count against it. A loop that runs from a script file names nothing itself: while
+  its `nc` is being started again, it is `REVIEW` for that run.
+- A loop that matches all of this, with a start in GL.iNet's window (the minute 12:57
+  counts in full), is `INFO glinet-investigation`, "GL.iNet investigation, safe", each of
+  its processes with its start. Such a shell still runs, and the processes that name the
+  address keep trying to reach it, until a restart ends it. Every other process of the
+  shell is `REVIEW remote-shell` and says why: a start before or after the window, a
+  start that cannot be read or a clock that was not set, another port, a port that cannot
+  be read, another address or host ("it names 203.0.113.9"), a port it listens on,
+  nothing in it that names `170.39.226.219` with a port of the list, a command run
+  through the shell after the window, or a loop above it that is outside GL.iNet's
+  details. What the processes run is checked like any other program: a replaced applet,
+  a deleted program, one from a RAM disk or one that is not in the base image is listed as
+  well. Tools of remote shells with no process of the shell in their loop are no remote
+  shell: each is `REVIEW` as before (see below).
 - A connection to `170.39.226.0/24`, open or attempted, follows the process that holds
-  it, or the shell that process runs under: `INFO glinet-investigation` when that is
+  it, or the loop that process belongs to: `INFO glinet-investigation` when that is
   GL.iNet's shell and the connection goes to `170.39.226.219` on a port of the list,
-  `REVIEW remote-shell` otherwise, with the address and port.
+  `REVIEW remote-shell` otherwise, with the address and port. A connection whose other
+  end answered (established, not only attempted) is GL.iNet's only when the process that
+  holds it started in GL.iNet's window: the server was suspended on November 21, so an
+  answer after the window comes from whoever has the address now ("the other end
+  answered after GL.iNet's window"). An attempt of GL.iNet's loop stays `INFO`. The loop
+  can start `nc` again after the scan of the processes, so the process that holds a
+  socket may be missing from it: such a socket is looked up once more by its inode in
+  the open files of every process, and only a socket that is still without a process is
+  `REVIEW` for that.
 - The pipe `/tmp/f` stays after the shell was stopped and only goes away at a restart,
   so it shows that a shell ran since the last boot. Its time is when data last went
   through it. It goes with the shell that uses it now (by its command line or an open
@@ -215,11 +243,16 @@ None of these counts for a verdict. `--fix` ends and removes none of them, and n
 the report's list of findings or in the result code. A device with GL.iNet's shell and
 nothing else gets the clean verdict, with a line under it that GL.iNet says the shell
 (or, when no shell runs any more, its pipe) was its own. A trace outside GL.iNet's
-details is among the report's items for review, as `remote-shell`. The report still
-carries the shell's earliest start, its ports and the time of its pipe, at either level
-(`shell_started`, `shell_ports`, `pipe_time`, see [anonymous-report.md](anonymous-report.md)).
-The evidence archive keeps `/proc/<pid>` of every process of the shell. No option moves
-the window or the ports.
+details is among the report's items for review, as `remote-shell`. A remote shell outside
+GL.iNet's details that still runs (one of its processes, or a connection a shell holds)
+gets a line of its own under the verdict, also after `--fix`, a line in the legend, and a
+step under "Next steps", also when nothing else was found: keep the evidence, then
+restart, which ends the shell, and run the script again. Its pipe alone gets a line under
+the verdict as well. The level, the verdict and the result code stay as they are. The
+report still carries the shell's earliest start, its ports and the time of its pipe, at
+either level (`shell_started`, `shell_ports`, `pipe_time`, see
+[anonymous-report.md](anonymous-report.md)). The evidence archive keeps `/proc/<pid>` of
+every process of the shell. No option moves the window or the ports.
 
 `/etc/mp_ip_mapping_info` is the state file that the cloud handler writes at the end of
 each run. The attack's message leaves it empty, and the file stays after a restart while
@@ -255,7 +288,7 @@ remove for it and leaves the file in place.
 
 The same post adds two wider checks, which the script runs as well and reports as
 `REVIEW`: processes that look like `nc`, `netcat`, `socat`, `/bin/sh -i` or `mkfifo`, and
-established connections held by a shell or by such a tool. Such a process that runs under
+established connections held by a shell or by such a tool. Such a process in a loop of
 the remote shell is listed with the shell instead (see above). The post uses `netstat -tnp`
 for the connections. The script reads the kernel's lists in `/proc/net/tcp` and `/proc/net/tcp6` instead,
 because the implant is known to replace `netstat`.

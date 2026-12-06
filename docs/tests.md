@@ -60,4 +60,7 @@ a device can neither send the report somewhere else nor make a trace count less.
 GL.iNet's window for the remote shell (since 2.63) is taken from no variable at all: the
 tests give the shell's processes their start through the boot time in a `/proc/stat` of
 the chroot and the start tick in `/proc/<pid>/stat`, their parent through `PPid` in
-`/proc/<pid>/status`, and the pipe `/tmp/f` its time with `touch`.
+`/proc/<pid>/status`, and the pipe `/tmp/f` its time with `touch`. An `nc` that the loop
+starts again after the scan of the processes is a process without `comm`, which the scan
+skips as it skips one that ended in between; the socket it holds is then found by its
+inode.

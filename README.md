@@ -33,8 +33,9 @@ This script checks a GL.iNet router or KVM (RM1 family) for that malware, known 
 "gl-helper", for the remote shell users reported on routers, and for an older backdoor
 (`urandom_seed` / `ulogd`) that forum users found while looking. GL.iNet has since said
 that the remote shell, where it matches the time, address and ports it gave, was its own
-investigation; the script shows such a shell as "GL.iNet investigation, safe" and any
-other as a change to review ([details](docs/indicators.md#running-processes)).
+investigation; the script shows a shell that matches them and connects nowhere else as
+"GL.iNet investigation, safe", and any other as a change to review, with a line under the
+verdict while it still runs ([details](docs/indicators.md#running-processes)).
 
 By [Admon](https://forum.gl-inet.com/u/admon/), [RemoteToHome Consulting](https://remotetohome.io)
 and users of GL.iNet's forum. See [Credits](#-credits).
