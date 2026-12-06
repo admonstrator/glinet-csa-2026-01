@@ -649,15 +649,25 @@ one into and a short list to tick by hand.
   names the date of the list, and does not claim that a version closes the hole.
 - Scripts 2.39 and 2.40 printed a longer form, `csa.gl-i.net/2026-01/#v=2.39&p=r&...`.
   It still works.
-- A remote shell to 170.39.226.219 and what it leaves (`ps`, `pp`, `cs`) come only from
-  scripts before 2.63, which cannot tell GL.iNet's investigation from another shell. Alone
-  they give "CHECK AGAIN": the page says what GL.iNet said and asks to update the script
-  and run it again. Next to other finds those decide, and the page adds what GL.iNet said.
-  From 2.63 on a remote shell has no bit of its own: every shell is REVIEW and counts
-  among the other changes listed for review, as `glinet-shell` (probably GL.iNet's
-  investigation, not proof) or `remote-shell` (outside what GL.iNet confirmed). The text
-  on those changes names both and says what to do for either: save the evidence, restart
-  the device, run the script again. The page calls neither safe.
+- The bits `ps`, `pp` and `cs` mean one thing in codes of scripts before 2.63 and another
+  from 2.63 on; the page reads the version first. Before 2.63 they are a remote shell to
+  170.39.226.219 and what it leaves, which those scripts count as a trace and cannot tell
+  from GL.iNet's investigation. Alone they give "CHECK AGAIN": the page says what GL.iNet
+  said and asks to update the script and run it again. Next to other finds those decide,
+  and the page adds what GL.iNet said.
+- From 2.63 on every remote shell is REVIEW, `glinet-shell` (probably GL.iNet's
+  investigation, not proof) or `remote-shell` (outside what GL.iNet confirmed), and the
+  three bits say what is left of one: `ps` a shell outside what GL.iNet confirmed still
+  runs, `cs` one that matches GL.iNet's details still runs, `pp` no shell runs but its
+  pipe `/tmp/f` is left (only without `ps` and `cs`). They are never an IOC chip. With
+  `ps` or `cs` and nothing else known the verdict is "REMOTE SHELL RUNNING" in yellow:
+  outside what GL.iNet confirmed when `ps` is set, else probably GL.iNet's investigation,
+  not proof. Its steps: save the evidence (`--archive`), restart the device, which ends
+  the shell, run the script again, and if the shell is back, install the firmware again
+  without keeping settings. Next to the malware, the older backdoor, a command or a file
+  the community list knows, that verdict stays and the shell gets a box of its own. `pp`
+  alone leaves the verdict as it is and adds a short note. The text on the other changes
+  listed for review names both kinds too. The page calls no shell safe.
 - The firewall rule and the cloud handler's state file (`fw`, `cc`) give "ATTACKED": a
   command sent through GL.iNet's cloud ran. The page does not say who sent it, because the
   trace does not show it, and it does not claim that no remote access is open: a result of

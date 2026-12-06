@@ -97,7 +97,7 @@ h2 { margin-top: 30px; font-size: 21px; }
 .side small { font-size: 11.5px; line-height: 1.25; color: var(--text-2); }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; font-family: var(--font-mono); }
 .tag.ioc { background: var(--danger-bg); color: var(--danger); } .tag.persist { background: var(--warn-bg); color: var(--warn); }
-.tag.review { background: var(--info-bg); color: var(--info); } .tag.shell { background: var(--warn-bg); color: var(--warn); } .tag.note { background: var(--surface-2); color: var(--text-2); } .tag.ok { background: var(--accent-soft); color: var(--accent); }
+.tag.review { background: var(--info-bg); color: var(--info); } .tag.shell, .tag.rshell { background: var(--warn-bg); color: var(--warn); } .tag.note { background: var(--surface-2); color: var(--text-2); } .tag.ok { background: var(--accent-soft); color: var(--accent); }
 .legend { margin-top: 8px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
 .chip.ioc { background: var(--danger-bg); color: var(--danger); } .chip.ioc b { color: inherit; }
 code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-2); padding: 2px 7px; border-radius: 6px; color: var(--text); overflow-wrap: anywhere; }
@@ -203,18 +203,24 @@ const NAMES = {
   pe: 'PERSIST  persistence', vc: 'INFO  vendor-cleanup', none: 'Summary: IOC=0', rs: 'Running since …', rv: 'REVIEW  …',
   // not a kind in the code: the field for review says it (2)
   lb: 'IOC  lookup-bad',
+  // not kinds in the code either: ps, cs and pp as scripts from 2.63 on mean them (LIVE)
+  so: 'REVIEW  remote-shell', sg: 'REVIEW  glinet-shell', sp: 'REVIEW  glinet-shell or remote-shell  /tmp/f',
 };
-// SHELL: a remote shell to 170.39.226.219 and what it leaves. Only versions before 2.63 put
-// these into the code, and they cannot tell GL.iNet's investigation from another shell.
-const MALWARE = ['mk', 'ah', 'pr', 'kr', 'cr', 'sk', 'rt', 'pq', 'pi', 'cm'], SHELL = ['ps', 'pp', 'cs'];
+// SHELL: a remote shell and what it leaves. Before 2.63 the script put a shell to
+// 170.39.226.219 into the code as a trace (IOC), and it cannot tell GL.iNet's investigation
+// from another shell. From 2.63 on the same three bits say what the script listed for review
+// (LIVE): ps a remote shell outside what GL.iNet confirmed still runs (remote-shell), cs one
+// that matches GL.iNet's details still runs (glinet-shell), pp no shell runs but the pipe
+// /tmp/f of one is left. ps and cs may come together; pp only without them. Never IOC.
+const MALWARE = ['mk', 'ah', 'pr', 'kr', 'cr', 'sk', 'rt', 'pq', 'pi', 'cm'], SHELL = ['ps', 'pp', 'cs'], LIVE = { ps: 'so', cs: 'sg', pp: 'sp' };
 // which steps go with which result; "gc" stands for the GoodCloud step that fits the setting
 const PLAN = {
   // saving the evidence comes first wherever something was found: a restart, a reset and
   // even a clean-up wipe traces, and nothing else here is that urgent
-  router: { c: ['gc', 'update', 'keys', 'again'], cr: ['gc', 'update', 'keys', 'sure', 'again'], a: ['archive', 'gc', 'reflash', 'creds', 'clients'], i: ['archive', 'gc', 'reflash', 'creds', 'clients'], s: ['rerun', 'gc', 'update', 'keys'], m: ['archive', 'gc', 'reflash', 'creds', 'clients'], b: ['archive', 'offline', 'reflash', 'credsold', 'clients'], l: ['archive', 'gc', 'reflash', 'creds', 'clients'] },
-  kvm: { c: ['gc', 'kvmupdate', 'keys', 'again'], cr: ['gc', 'kvmupdate', 'keys', 'sure', 'again'], a: ['archive', 'gc', 'kvmfw', 'creds', 'kvmhost'], i: ['archive', 'gc', 'kvmfw', 'creds', 'kvmhost'], s: ['rerun', 'gc', 'kvmupdate', 'keys'], m: ['archive', 'gc', 'kvmfw', 'creds', 'kvmhost'], b: ['archive', 'offline', 'kvmfw', 'credsold', 'kvmhost'], l: ['archive', 'gc', 'kvmfw', 'creds', 'kvmhost'] },
+  router: { c: ['gc', 'update', 'keys', 'again'], cr: ['gc', 'update', 'keys', 'sure', 'again'], a: ['archive', 'gc', 'reflash', 'creds', 'clients'], i: ['archive', 'gc', 'reflash', 'creds', 'clients'], s: ['rerun', 'gc', 'update', 'keys'], ro: ['archive', 'restart', 'recheck', 'gc'], rg: ['archive', 'restart', 'recheck', 'gc'], m: ['archive', 'gc', 'reflash', 'creds', 'clients'], b: ['archive', 'offline', 'reflash', 'credsold', 'clients'], l: ['archive', 'gc', 'reflash', 'creds', 'clients'] },
+  kvm: { c: ['gc', 'kvmupdate', 'keys', 'again'], cr: ['gc', 'kvmupdate', 'keys', 'sure', 'again'], a: ['archive', 'gc', 'kvmfw', 'creds', 'kvmhost'], i: ['archive', 'gc', 'kvmfw', 'creds', 'kvmhost'], s: ['rerun', 'gc', 'kvmupdate', 'keys'], ro: ['archive', 'restart', 'recheck', 'gc'], rg: ['archive', 'restart', 'recheck', 'gc'], m: ['archive', 'gc', 'kvmfw', 'creds', 'kvmhost'], b: ['archive', 'offline', 'kvmfw', 'credsold', 'kvmhost'], l: ['archive', 'gc', 'kvmfw', 'creds', 'kvmhost'] },
 };
-const TONE = { c: 'ok', cr: 'ok', a: 'bad', i: 'bad', s: 'warn', m: 'bad', b: 'bad', l: 'bad' };
+const TONE = { c: 'ok', cr: 'ok', a: 'bad', i: 'bad', s: 'warn', ro: 'warn', rg: 'warn', m: 'bad', b: 'bad', l: 'bad' };
 
 // Every text of the page, per language. {dev} is "router", "KVM device" or "device".
 const T = {
@@ -233,8 +239,8 @@ const T = {
     oldGet: 'To get the current version, download the script again:',
     gc: { 1: 'on', 0: 'off', x: 'not known' }, gcLabel: 'GoodCloud',
     rs: { 1: 'Restarted since the attack', 0: 'Not restarted since the attack' },
-    types: { ioc: ['IOC', 'known trace'], shell: ['IOC', 'check again'], persist: ['PERSIST', 'changed'], review: ['REVIEW', 'to look at'], note: ['NOTE', 'good to know'], ok: ['OK', 'nothing'] },
-    legend: { ioc: 'means “indicator of compromise”: a known sign that an attacker was at work. One is enough to treat the device as hit.', shell: 'here: a remote shell to 170.39.226.219, or what one leaves behind. Versions before 2.63 count it as a known trace; it may be GL.iNet’s own investigation.', persist: 'a file that runs at every start is not the firmware’s own. Often your doing; no sign of an attack by itself.', review: 'a change the script cannot place. Almost always your own.' },
+    types: { ioc: ['IOC', 'known trace'], shell: ['IOC', 'check again'], rshell: ['REVIEW', 'remote shell'], persist: ['PERSIST', 'changed'], review: ['REVIEW', 'to look at'], note: ['NOTE', 'good to know'], ok: ['OK', 'nothing'] },
+    legend: { ioc: 'means “indicator of compromise”: a known sign that an attacker was at work. One is enough to treat the device as hit.', shell: 'here: a remote shell to 170.39.226.219, or what one leaves behind. Versions before 2.63 count it as a known trace; it may be GL.iNet’s own investigation.', rshell: 'here: a remote shell, or the helper file one leaves. From 2.63 on the script lists it for review and never counts it as a known trace: as “glinet-shell” when it matches what GL.iNet confirmed as its own investigation (probably GL.iNet’s, not proof), otherwise as “remote-shell”.', persist: 'a file that runs at every start is not the firmware’s own. Often your doing; no sign of an attack by itself.', review: 'a change the script cannot place. Almost always your own.' },
     fw: { newTitle: 'Newer firmware for your {model}: {ver}', okTitle: 'Firmware {cur} on your {model}',
       newText: 'This device runs {cur}. The newest release for the model is {ver}, from {date}.', okText: 'That is the newest release for this model.', aheadText: 'That is newer than the newest release listed, {ver}.',
       test: 'It is a test build.', beta: 'A newer test version exists: {ver}, a beta from {date}. Test versions can have faults.',
@@ -246,6 +252,10 @@ const T = {
     fix3: ['The script could not remove everything it found.', 'Do not rely on the clean-up. Follow the steps below; the reinstall does what the script could not.'],
     also: ['Also on this {dev}: an older backdoor', 'It is not part of the attack of November 20 and may have been there for months. The script does not remove it. Install the firmware again without keeping settings. Do not restore a backup taken from this device. Take it off the internet until then.'],
     glinet: ['A remote shell to 170.39.226.219 may be GL.iNet’s own', 'GL.iNet says the remote shells to this address from November 20, 19:13 to November 21, 12:57 UTC, to port 5088, 30000–46005, 50000 or 50001, were its own investigation and repair. Script versions before 2.63 count such a shell as a trace and cannot tell GL.iNet’s from another. The current version checks that and lists the shell for review. What else was found here stays as it is.'],
+    // from 2.63 on: a remote shell that still runs, next to a verdict on something else; its pipe alone
+    run: { out: ['Also on this {dev}: a running remote shell outside what GL.iNet confirmed', 'The script lists it for review as “remote-shell”; it does not change the result above. Whoever is at the other end can send it commands, and the script cannot see who that is. Save the evidence first, as the first step below says. A restart ends the shell, and so does the reinstall below.'],
+      gl: ['Also on this {dev}: a running remote shell, probably GL.iNet’s investigation', 'It matches what GL.iNet confirmed as its own investigation: a connection to 170.39.226.219 from November 20, 19:13 to November 21, 12:57 UTC, to port 5088, 30000–46005, 50000 or 50001. So the script lists it for review as “glinet-shell”. That is no proof, and it does not change the result above. Save the evidence first, as the first step below says. A restart ends the shell, and so does the reinstall below.'] },
+    pipe: ['The helper file of a remote shell is left on this {dev}', 'The script found /tmp/f, the small file a remote shell leaves, and lists it for review as “glinet-shell” or “remote-shell”; its output says which. No such shell runs now. A restart removes the file, so keep the evidence first: sh gl-helper-triage.sh --archive'],
     help: [['Ask in the forum', 'Post this page’s address there. It holds nothing that identifies you or your device.'], ['Read the advisory', 'What is known about the attack, and what is not.'], ['How to run the script', 'The options, and how to read the full output.']],
     share: 'This address can be passed on: it holds the result, nothing about you.', copy: 'Copy the address', copied: 'Copied',
     fine: 'Community work, not a GL.iNet page. The script knows only the known traces, so a clean result does not prove that a device is clean.',
@@ -266,6 +276,10 @@ const T = {
       s: ['CHECK AGAIN', 'A remote shell to 170.39.226.219 was found on this {dev}', 'GL.iNet says the remote shells to this address from November 20, 19:13 to November 21, 12:57 UTC were its own investigation and repair. Script versions before 2.63 count such a shell as a trace and cannot tell GL.iNet’s from another. Update the script and run it again to see whether it matches what GL.iNet confirmed.',
         ['GL.iNet’s statement covers only connections in that time and to the ports it lists: 5088, 30000–46005, 50000 and 50001. From version 2.63 on the script checks both and lists every such shell for review: one that fits as “glinet-shell” (probably GL.iNet’s investigation), any other as “remote-shell”.', 'Until the current version has checked, this result says neither that the {dev} was attacked nor that it is clean. If it lists a shell for review or finds anything else, follow what it says then.'],
         'GL.iNet says the remote shells to this address from November 20, 19:13 to November 21, 12:57 UTC were its own investigation and repair. Whether what you found falls in that time, the community script can tell from version 2.63 on. Run it.'],
+      ro: ['REMOTE SHELL RUNNING', 'A remote shell outside what GL.iNet confirmed still runs on this {dev}', 'The script found none of the known traces. But a remote shell runs on the {dev}, outside what GL.iNet confirmed as its own investigation. Save the evidence first, then restart the {dev}: that ends the shell.',
+        ['A remote shell takes commands from the other end of a connection and runs them with full rights. The script cannot see who is at the other end. It lists this shell for review as “remote-shell”, because when it started, where it connects to or what else it does falls outside what GL.iNet confirmed. Its output says which.', 'GL.iNet confirmed as its own investigation only the connections to 170.39.226.219 from November 20, 19:13 to November 21, 12:57 UTC, to port 5088, 30000–46005, 50000 or 50001. If the shell is back after the restart, something on the {dev} starts it.']],
+      rg: ['REMOTE SHELL RUNNING', 'A remote shell still runs on this {dev}: probably GL.iNet’s investigation, not proof', 'It matches what GL.iNet confirmed as its own investigation, but the script cannot see who is at the other end. It found none of the known traces. Save the evidence first, then restart the {dev}: that ends the shell.',
+        ['GL.iNet says the remote shells to 170.39.226.219 from November 20, 19:13 to November 21, 12:57 UTC, to port 5088, 30000–46005, 50000 or 50001, were its own investigation and repair. This shell matches those details, so the script lists it for review as “glinet-shell”: probably GL.iNet’s investigation.', 'That is no proof. A remote shell takes commands from the other end and runs them with full rights, whoever is there. A restart ends it. If it is back after the restart, something on the {dev} starts it.']],
       m: ['INFECTED', 'The gl-helper malware is on this {dev}', 'The script found the malware from GL.iNet’s security notice. It starts again after every restart and gives the attacker full control of the {dev}.',
         ['The malware came onto the device through GL.iNet’s cloud service. It keeps itself running, hides its connections and fetches commands from the attacker’s servers.', 'Everything stored on the {dev} counts as read, and whatever is connected to it could be reached.']],
       b: ['INFECTED', 'An older backdoor is on this {dev}', 'This is not the attack of November 20. Forum users found this hidden program while they looked for traces of that attack. It may have been on the {dev} for months.',
@@ -301,6 +315,9 @@ const T = {
       rs: ['The device was restarted since November 19', 'A remote access and what it leaves in memory are gone after a restart. The script can only see what is still there.'],
       rv: ['{n} other changes to look at', 'The script lists everything that differs from the firmware and that it cannot place. Almost always these are your own settings and installed programs. The script’s output says what each one is. Two kinds are different, both a remote shell: “glinet-shell” is probably GL.iNet’s investigation, within the times and ports GL.iNet confirmed as its own, but that is no proof; “remote-shell” is outside what GL.iNet confirmed. If you see either, save the evidence first (sh gl-helper-triage.sh --archive), then restart the device, which ends a running shell, and run the script again.'],
       lb: ['A file the community knows as malware', 'The script listed this file for review, and its fingerprint is on the community’s list of known malware. --fix does not remove it: it removes only the traces it knows itself. Treat the device as infected and install the firmware again without keeping settings.'],
+      so: ['A remote shell outside what GL.iNet confirmed still runs', 'A program on the device takes commands from the other end of a connection and runs them. The script lists it for review as “remote-shell”: when it started, where it connects to or what else it does falls outside what GL.iNet confirmed as its own investigation. Its output says which. A restart ends it.'],
+      sg: ['A remote shell still runs, probably GL.iNet’s investigation', 'It connects to 170.39.226.219, and when it started and its port match what GL.iNet confirmed as its own investigation. The script lists it for review as “glinet-shell”. That is no proof: the script cannot see who is at the other end. A restart ends it.'],
+      sp: ['A remote shell’s helper file is left, no shell runs', 'A remote shell leaves a small helper file, /tmp/f, in memory. It is there, but no such shell runs now. The script lists it for review, as “glinet-shell” or “remote-shell”. A restart removes it.'],
     },
     steps: {
       gcoff: ['Switch GoodCloud and AstroWarp off now', 'The attack came in through GoodCloud, and the fault is still in the firmware of most devices. Switch GoodCloud off in the admin panel, or type this on the router:', GC_OFF],
@@ -321,6 +338,8 @@ const T = {
       again: ['Run the script again in a few days', 'It changes several times a day as the community learns more. A device an early version called clean may not be.'],
       rerun: ['Update the script and run it again', 'The current version checks whether a shell matches what GL.iNet confirmed as its investigation: when it started and which ports it connects to. Type these two commands on the device, one after the other.'],
       runit: ['Run the community script', 'From version 2.63 on it checks whether a shell matches what GL.iNet confirmed as its investigation: when it started and which ports it connects to. Download it and run it on the device.'],
+      restart: ['Then restart the device', 'Only once the evidence is off the device. Restart it from its web interface, or unplug it for a moment. That ends the remote shell.'],
+      recheck: ['Run the script again after the restart', 'If the remote shell is back, something on the device starts it. Then install the firmware again without keeping settings, from a file you downloaded yourself, and do not restore a backup taken from the device.', 'sh gl-helper-triage.sh'],
       sure: ['If GoodCloud was on during the attack, consider a reinstall anyway', 'The script found nothing. But after a restart nothing can be ruled out. The firmware installed again without keeping settings, and new passwords, are the safe choice.'],
     },
   },
@@ -340,8 +359,8 @@ const T = {
     oldGet: 'Die aktuelle Fassung bekommst du, indem du das Skript neu herunterlädst:',
     gc: { 1: 'an', 0: 'aus', x: 'nicht bekannt' }, gcLabel: 'GoodCloud',
     rs: { 1: 'Seit dem Angriff neu gestartet', 0: 'Seit dem Angriff nicht neu gestartet' },
-    types: { ioc: ['IOC', 'bekannte Spur'], shell: ['IOC', 'neu prüfen'], persist: ['PERSIST', 'geändert'], review: ['REVIEW', 'zum Ansehen'], note: ['HINWEIS', 'gut zu wissen'], ok: ['OK', 'nichts'] },
-    legend: { ioc: 'heißt „Indicator of Compromise“: ein bekanntes Zeichen dafür, dass ein Angreifer am Werk war. Eines reicht, um das Gerät als getroffen zu behandeln.', shell: 'hier: eine Remote-Shell zu 170.39.226.219 oder was eine solche hinterlässt. Versionen vor 2.63 zählen sie als bekannte Spur; sie kann die Untersuchung von GL.iNet selbst sein.', persist: 'eine Datei, die bei jedem Start läuft, ist nicht die der Firmware. Oft deine eigene Änderung; allein kein Zeichen für einen Angriff.', review: 'eine Änderung, die das Skript nicht einordnen kann. Fast immer deine eigene.' },
+    types: { ioc: ['IOC', 'bekannte Spur'], shell: ['IOC', 'neu prüfen'], rshell: ['REVIEW', 'Remote-Shell'], persist: ['PERSIST', 'geändert'], review: ['REVIEW', 'zum Ansehen'], note: ['HINWEIS', 'gut zu wissen'], ok: ['OK', 'nichts'] },
+    legend: { ioc: 'heißt „Indicator of Compromise“: ein bekanntes Zeichen dafür, dass ein Angreifer am Werk war. Eines reicht, um das Gerät als getroffen zu behandeln.', shell: 'hier: eine Remote-Shell zu 170.39.226.219 oder was eine solche hinterlässt. Versionen vor 2.63 zählen sie als bekannte Spur; sie kann die Untersuchung von GL.iNet selbst sein.', rshell: 'hier: eine Remote-Shell oder die Hilfsdatei, die eine solche hinterlässt. Ab 2.63 listet das Skript sie zum Ansehen auf und zählt sie nie als bekannte Spur: als „glinet-shell“, wenn sie zu dem passt, was GL.iNet als seine eigene Untersuchung bestätigt hat (vermutlich GL.iNets, kein Beweis), sonst als „remote-shell“.', persist: 'eine Datei, die bei jedem Start läuft, ist nicht die der Firmware. Oft deine eigene Änderung; allein kein Zeichen für einen Angriff.', review: 'eine Änderung, die das Skript nicht einordnen kann. Fast immer deine eigene.' },
     fw: { newTitle: 'Neuere Firmware für deinen {model}: {ver}', okTitle: 'Firmware {cur} auf deinem {model}',
       newText: 'Auf dem Gerät läuft {cur}. Das neueste Release für das Modell ist {ver}, vom {date}.', okText: 'Das ist das neueste Release für dieses Modell.', aheadText: 'Das ist neuer als das neueste gelistete Release, {ver}.',
       test: 'Es ist eine Testversion.', beta: 'Es gibt eine neuere Testversion: {ver}, eine Beta vom {date}. Testversionen können Fehler haben.',
@@ -352,6 +371,9 @@ const T = {
     fix2: ['Das Skript hat entfernt, was es gefunden hat.', 'Damit sind die bekannten Spuren weg, mehr nicht. Das Gerät war in fremder Hand, deshalb gelten die Schritte unten weiterhin.'],
     fix3: ['Das Skript konnte nicht alles entfernen, was es gefunden hat.', 'Verlass dich nicht auf die Bereinigung. Folge den Schritten unten; die Neuinstallation erledigt, was das Skript nicht konnte.'],
     glinet: ['Eine Remote-Shell zu 170.39.226.219 kann von GL.iNet selbst stammen', 'GL.iNet sagt, dass die Remote-Shells zu dieser Adresse vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, zu Port 5088, 30000–46005, 50000 oder 50001, seine eigene Untersuchung und Reparatur waren. Skriptversionen vor 2.63 zählen eine solche Shell als Spur und können die von GL.iNet nicht von einer anderen unterscheiden. Die aktuelle Version prüft das und listet die Shell zum Ansehen auf. Was hier sonst gefunden wurde, bleibt, wie es ist.'],
+    run: { out: ['Außerdem auf diesem {dev}: eine laufende Remote-Shell außerhalb dessen, was GL.iNet bestätigt hat', 'Das Skript listet sie als „remote-shell“ zum Ansehen auf; am Ergebnis oben ändert sie nichts. Wer am anderen Ende sitzt, kann ihr Befehle schicken, und wer das ist, sieht das Skript nicht. Sichere zuerst die Beweise, wie der erste Schritt unten sagt. Ein Neustart beendet die Shell, die Neuinstallation unten ebenso.'],
+      gl: ['Außerdem auf diesem {dev}: eine laufende Remote-Shell, vermutlich GL.iNets Untersuchung', 'Sie passt zu dem, was GL.iNet als seine eigene Untersuchung bestätigt hat: eine Verbindung zu 170.39.226.219 vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, zu Port 5088, 30000–46005, 50000 oder 50001. Deshalb listet das Skript sie als „glinet-shell“ zum Ansehen auf. Ein Beweis ist das nicht, und am Ergebnis oben ändert es nichts. Sichere zuerst die Beweise, wie der erste Schritt unten sagt. Ein Neustart beendet die Shell, die Neuinstallation unten ebenso.'] },
+    pipe: ['Auf diesem {dev} ist die Hilfsdatei einer Remote-Shell übrig', 'Das Skript hat /tmp/f gefunden, die kleine Datei, die eine Remote-Shell hinterlässt, und listet sie als „glinet-shell“ oder „remote-shell“ zum Ansehen auf; welches, steht in seiner Ausgabe. Gerade läuft keine solche Shell. Ein Neustart entfernt die Datei, sichere deshalb zuerst die Beweise: sh gl-helper-triage.sh --archive'],
     also: ['Außerdem auf diesem {dev}: eine ältere Hintertür', 'Sie gehört nicht zum Angriff vom 20. November und kann seit Monaten dort sein. Das Skript entfernt sie nicht. Installiere die Firmware neu, ohne die Einstellungen zu behalten. Spiele keine Sicherung von diesem Gerät ein. Nimm es bis dahin vom Internet.'],
     help: [['Im Forum fragen', 'Poste dort die Adresse dieser Seite. Sie enthält nichts, was dich oder dein Gerät erkennbar macht.'], ['Den Sicherheitshinweis lesen', 'Was über den Angriff bekannt ist und was nicht.'], ['So benutzt du das Skript', 'Die Optionen, und wie man die volle Ausgabe liest.']],
     share: 'Diese Adresse kannst du weitergeben: Sie enthält das Ergebnis, nichts über dich.', copy: 'Adresse kopieren', copied: 'Kopiert',
@@ -373,6 +395,10 @@ const T = {
       s: ['NOCH EINMAL PRÜFEN', 'Auf diesem {dev} wurde eine Remote-Shell zu 170.39.226.219 gefunden', 'GL.iNet sagt, dass die Remote-Shells zu dieser Adresse vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, seine eigene Untersuchung und Reparatur waren. Skriptversionen vor 2.63 zählen eine solche Shell als Spur und können die von GL.iNet nicht von einer anderen unterscheiden. Aktualisiere das Skript und lass es noch einmal laufen, dann siehst du, ob sie zu dem passt, was GL.iNet bestätigt hat.',
         ['Die Aussage von GL.iNet gilt nur für Verbindungen in dieser Zeit und zu den Ports, die GL.iNet nennt: 5088, 30000–46005, 50000 und 50001. Ab Version 2.63 prüft das Skript beides und listet jede solche Shell zum Ansehen auf: eine, die passt, als „glinet-shell“ (vermutlich GL.iNets Untersuchung), jede andere als „remote-shell“.', 'Bis die aktuelle Version geprüft hat, sagt dieses Ergebnis weder, dass {nom} angegriffen wurde, noch, dass {nom} sauber ist. Listet sie eine Shell zum Ansehen auf oder findet sie etwas anderes, folge dem, was sie dann sagt.'],
         'GL.iNet sagt, dass die Remote-Shells zu dieser Adresse vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, seine eigene Untersuchung und Reparatur waren. Ob das, was du gefunden hast, in diese Zeit fällt, kann das Community-Skript ab Version 2.63 sagen. Lass es laufen.'],
+      ro: ['REMOTE-SHELL LÄUFT', 'Auf diesem {dev} läuft eine Remote-Shell außerhalb dessen, was GL.iNet bestätigt hat', 'Das Skript hat keine der bekannten Spuren gefunden. Auf dem {dev} läuft aber eine Remote-Shell, außerhalb dessen, was GL.iNet als seine eigene Untersuchung bestätigt hat. Sichere zuerst die Beweise und starte {acc} dann neu: Das beendet die Shell.',
+        ['Eine Remote-Shell nimmt Befehle vom anderen Ende einer Verbindung an und führt sie mit vollen Rechten aus. Wer am anderen Ende sitzt, sieht das Skript nicht. Es listet diese Shell als „remote-shell“ zum Ansehen auf, weil ihre Startzeit, ihr Ziel oder was sie sonst tut außerhalb dessen liegt, was GL.iNet bestätigt hat. Was davon, steht in seiner Ausgabe.', 'Als seine eigene Untersuchung hat GL.iNet nur die Verbindungen zu 170.39.226.219 vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, zu Port 5088, 30000–46005, 50000 oder 50001 bestätigt. Ist die Shell nach dem Neustart wieder da, startet sie etwas auf dem {dev}.']],
+      rg: ['REMOTE-SHELL LÄUFT', 'Auf diesem {dev} läuft eine Remote-Shell: vermutlich GL.iNets Untersuchung, kein Beweis', 'Sie passt zu dem, was GL.iNet als seine eigene Untersuchung bestätigt hat, aber wer am anderen Ende sitzt, sieht das Skript nicht. Keine der bekannten Spuren hat es gefunden. Sichere zuerst die Beweise und starte {acc} dann neu: Das beendet die Shell.',
+        ['GL.iNet sagt, dass die Remote-Shells zu 170.39.226.219 vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, zu Port 5088, 30000–46005, 50000 oder 50001, seine eigene Untersuchung und Reparatur waren. Diese Shell passt dazu. Deshalb listet das Skript sie als „glinet-shell“ zum Ansehen auf: vermutlich GL.iNets Untersuchung.', 'Ein Beweis ist das nicht. Eine Remote-Shell nimmt Befehle vom anderen Ende an und führt sie mit vollen Rechten aus, wer auch immer dort sitzt. Ein Neustart beendet sie. Ist sie danach wieder da, startet sie etwas auf dem {dev}.']],
       m: ['INFIZIERT', 'Die gl-helper-Schadsoftware ist auf diesem {dev}', 'Das Skript hat die Schadsoftware aus dem Sicherheitshinweis von GL.iNet gefunden. Sie startet nach jedem Neustart wieder und gibt dem Angreifer volle Kontrolle über {acc}.',
         ['Die Schadsoftware kam über den Cloud-Dienst von GL.iNet auf das Gerät. Sie hält sich selbst am Laufen, versteckt ihre Verbindungen und holt sich Befehle von den Servern des Angreifers.', 'Alles, was auf dem {dev} gespeichert ist, gilt als gelesen, und alles, was damit verbunden ist, war erreichbar.']],
       b: ['INFIZIERT', 'Auf diesem {dev} ist eine ältere Hintertür', 'Das ist nicht der Angriff vom 20. November. Forennutzer haben dieses versteckte Programm gefunden, als sie nach Spuren des Angriffs suchten. Es kann seit Monaten auf dem {dev} sein.',
@@ -408,6 +434,9 @@ const T = {
       rs: ['Das Gerät wurde seit dem 19. November neu gestartet', 'Ein Fernzugang und was er im Arbeitsspeicher hinterlässt, sind nach einem Neustart verschwunden. Das Skript sieht nur, was noch da ist.'],
       rv: ['{n} weitere Änderungen zum Ansehen', 'Das Skript listet alles auf, was von der Firmware abweicht und was es nicht einordnen kann. Fast immer sind das deine eigenen Einstellungen und installierten Programme. Was jeder Eintrag ist, steht in der Ausgabe des Skripts. Zwei Arten sind anders, beide eine Remote-Shell: „glinet-shell“ ist vermutlich GL.iNets Untersuchung, in den Zeiten und an den Ports, die GL.iNet als seine eigene bestätigt hat, aber das ist kein Beweis; „remote-shell“ liegt außerhalb dessen, was GL.iNet bestätigt hat. Steht eine davon dort, sichere zuerst die Beweise (sh gl-helper-triage.sh --archive), starte das Gerät dann neu, was eine laufende Shell beendet, und lass das Skript noch einmal laufen.'],
       lb: ['Eine Datei, die die Community als Schadsoftware kennt', 'Das Skript hat diese Datei zum Ansehen aufgelistet, und ihr Fingerabdruck steht auf der Liste der Community mit bekannter Schadsoftware. --fix entfernt sie nicht: Es entfernt nur die Spuren, die es selbst kennt. Behandle das Gerät als infiziert und installiere die Firmware neu, ohne die Einstellungen zu behalten.'],
+      so: ['Eine Remote-Shell außerhalb dessen, was GL.iNet bestätigt hat, läuft gerade', 'Ein Programm auf dem Gerät nimmt Befehle vom anderen Ende einer Verbindung an und führt sie aus. Das Skript listet es als „remote-shell“ zum Ansehen auf: Wann es startete, wohin es sich verbindet oder was es sonst tut, liegt außerhalb dessen, was GL.iNet als seine eigene Untersuchung bestätigt hat. Was davon, steht in der Ausgabe des Skripts. Ein Neustart beendet es.'],
+      sg: ['Eine Remote-Shell läuft gerade, vermutlich GL.iNets Untersuchung', 'Sie ist mit 170.39.226.219 verbunden, und ihre Startzeit und ihr Port passen zu dem, was GL.iNet als seine eigene Untersuchung bestätigt hat. Das Skript listet sie als „glinet-shell“ zum Ansehen auf. Ein Beweis ist das nicht: Wer am anderen Ende sitzt, sieht das Skript nicht. Ein Neustart beendet sie.'],
+      sp: ['Die Hilfsdatei einer Remote-Shell ist übrig, keine Shell läuft', 'Eine Remote-Shell hinterlässt eine kleine Hilfsdatei, /tmp/f, im Arbeitsspeicher. Sie ist da, aber gerade läuft keine solche Shell. Das Skript listet sie zum Ansehen auf, als „glinet-shell“ oder „remote-shell“. Ein Neustart entfernt sie.'],
     },
     steps: {
       gcoff: ['GoodCloud und AstroWarp jetzt ausschalten', 'Der Angriff kam über GoodCloud, und der Fehler steckt noch in der Firmware der meisten Geräte. Schalte GoodCloud in der Verwaltungsoberfläche aus oder gib das auf dem Router ein:', GC_OFF],
@@ -428,6 +457,8 @@ const T = {
       again: ['Das Skript in ein paar Tagen noch einmal laufen lassen', 'Es ändert sich mehrmals täglich, weil die Community dazulernt. Ein Gerät, das eine frühe Version sauber nannte, muss es nicht sein.'],
       rerun: ['Das Skript aktualisieren und noch einmal laufen lassen', 'Die aktuelle Version prüft, ob eine Shell zu dem passt, was GL.iNet als seine Untersuchung bestätigt hat: wann sie startete und zu welchen Ports sie geht. Gib diese zwei Befehle nacheinander auf dem Gerät ein.'],
       runit: ['Das Community-Skript laufen lassen', 'Ab Version 2.63 prüft es, ob eine Shell zu dem passt, was GL.iNet als seine Untersuchung bestätigt hat: wann sie startete und zu welchen Ports sie geht. Lade es herunter und lass es auf dem Gerät laufen.'],
+      restart: ['Dann das Gerät neu starten', 'Erst wenn die Beweise vom Gerät kopiert sind. Starte es über seine Weboberfläche neu oder zieh kurz den Stecker. Das beendet die Remote-Shell.'],
+      recheck: ['Das Skript nach dem Neustart noch einmal laufen lassen', 'Ist die Remote-Shell wieder da, startet sie etwas auf dem Gerät. Dann installiere die Firmware neu, ohne die Einstellungen zu behalten, aus einer Datei, die du selbst heruntergeladen hast, und spiele keine Sicherung von diesem Gerät ein.', 'sh gl-helper-triage.sh'],
       sure: ['War GoodCloud während des Angriffs an, erwäge trotzdem eine Neuinstallation', 'Das Skript hat nichts gefunden. Nach einem Neustart lässt sich aber nichts ausschließen. Sicher bist du mit einer Neuinstallation ohne die Einstellungen und neuen Passwörtern.'],
     },
   },
@@ -446,8 +477,8 @@ const T = {
     oldGet: '获取当前版本，请重新下载脚本：',
     gc: { 1: '已开启', 0: '已关闭', x: '未知' }, gcLabel: 'GoodCloud',
     rs: { 1: '攻击发生后重启过', 0: '攻击发生后没有重启过' },
-    types: { ioc: ['IOC', '已知痕迹'], shell: ['IOC', '需重新检查'], persist: ['PERSIST', '有改动'], review: ['REVIEW', '供查看'], note: ['说明', '需要了解'], ok: ['OK', '无发现'] },
-    legend: { ioc: '即“入侵指标”（Indicator of Compromise）：表明攻击者动过设备的已知迹象。只要有一个，就应把设备当作已被攻击来处理。', shell: '这里指连到 170.39.226.219 的远程 shell，或它留下的痕迹。2.63 之前的版本把它算作已知痕迹；它可能是 GL.iNet 自己的调查。', persist: '一个每次开机都会执行的文件不是固件自带的版本。通常是你自己改的；单凭这一点不能说明被攻击。', review: '脚本无法归类的改动。几乎总是你自己做的。' },
+    types: { ioc: ['IOC', '已知痕迹'], shell: ['IOC', '需重新检查'], rshell: ['REVIEW', '远程 shell'], persist: ['PERSIST', '有改动'], review: ['REVIEW', '供查看'], note: ['说明', '需要了解'], ok: ['OK', '无发现'] },
+    legend: { ioc: '即“入侵指标”（Indicator of Compromise）：表明攻击者动过设备的已知迹象。只要有一个，就应把设备当作已被攻击来处理。', shell: '这里指连到 170.39.226.219 的远程 shell，或它留下的痕迹。2.63 之前的版本把它算作已知痕迹；它可能是 GL.iNet 自己的调查。', rshell: '这里指远程 shell，或它留下的辅助文件。从 2.63 版起，脚本把它列出来供你查看，从不算作已知痕迹：符合 GL.iNet 所确认的自身调查范围的标为 “glinet-shell”（可能是 GL.iNet 自己的调查，但不是证据），其他的标为 “remote-shell”。', persist: '一个每次开机都会执行的文件不是固件自带的版本。通常是你自己改的；单凭这一点不能说明被攻击。', review: '脚本无法归类的改动。几乎总是你自己做的。' },
     fw: { newTitle: '你的 {model} 有更新的固件：{ver}', okTitle: '你的 {model} 上的固件是 {cur}',
       newText: '这台设备运行的是 {cur}。该型号最新的正式版是 {ver}，发布于 {date}。', okText: '这是该型号最新的正式版。', aheadText: '它比列表中最新的正式版 {ver} 还要新。',
       test: '这是一个测试版本。', beta: '还有更新的测试版：{ver}，{date} 发布的 beta 版。测试版可能有缺陷。',
@@ -458,6 +489,9 @@ const T = {
     fix2: ['脚本已经删除了它发现的东西。', '这只是清除了已知的痕迹，仅此而已。设备曾经落入他人之手，所以下面的步骤仍然需要执行。'],
     fix3: ['脚本没能删除它发现的全部内容。', '请不要依赖这次清理。请按下面的步骤操作；不保留设置重新刷写固件可以完成脚本没能做到的事。'],
     glinet: ['连到 170.39.226.219 的远程 shell 可能来自 GL.iNet 自己', 'GL.iNet 表示，11 月 20 日 19:13 至 11 月 21 日 12:57（UTC）期间连到这个地址 5088、30000–46005、50000 或 50001 端口的远程 shell，是它自己的调查和修复操作。2.63 之前的脚本版本会把这类 shell 算作痕迹，无法区分是不是 GL.iNet 的。当前版本会做这项检查，并把这个 shell 列出来供你查看。这里发现的其他内容不受影响。'],
+    run: { out: ['这台{dev}上还有：一个不在 GL.iNet 所确认范围内的远程 shell 正在运行', '脚本把它标为 “remote-shell” 列出来供你查看；它不会改变上面的结果。另一端的人可以向它发送命令，而脚本看不到那是谁。请先保存证据，也就是下面的第一步。重启会结束这个 shell，下面的重新刷写固件也会。'],
+      gl: ['这台{dev}上还有：一个正在运行的远程 shell，可能是 GL.iNet 自己的调查', '它符合 GL.iNet 所确认的自身调查范围：11 月 20 日 19:13 至 11 月 21 日 12:57（UTC）期间连到 170.39.226.219 的 5088、30000–46005、50000 或 50001 端口的连接。所以脚本把它标为 “glinet-shell” 列出来供你查看。这不是证据，也不会改变上面的结果。请先保存证据，也就是下面的第一步。重启会结束这个 shell，下面的重新刷写固件也会。'] },
+    pipe: ['这台{dev}上还留着远程 shell 的辅助文件', '脚本发现了远程 shell 留下的小文件 /tmp/f，并把它标为 “glinet-shell” 或 “remote-shell” 列出来供你查看；具体是哪一种，脚本的输出里有说明。现在没有这样的 shell 在运行。重启会清除这个文件，所以请先保存证据：sh gl-helper-triage.sh --archive'],
     also: ['这台{dev}上还有：一个更早的后门', '它不属于 11 月 20 日的那次攻击，可能已经存在好几个月了。脚本不会删除它。请在不保留设置的情况下重新刷写固件，不要导入从这台设备备份出来的配置，在此之前请让设备断开互联网。'],
     help: [['到论坛提问', '把本页的地址贴到论坛即可。里面没有任何能识别你或你的设备的信息。'], ['阅读安全公告', '目前已经确认的情况，以及尚不清楚的情况。'], ['如何运行脚本', '各个选项的用法，以及如何阅读完整输出。']],
     share: '这个地址可以转发给别人：里面只有检查结果，没有关于你的任何信息。', copy: '复制地址', copied: '已复制',
@@ -479,6 +513,10 @@ const T = {
       s: ['需要重新检查', '这台{dev}上发现了连到 170.39.226.219 的远程 shell', 'GL.iNet 表示，11 月 20 日 19:13 至 11 月 21 日 12:57（UTC）期间连到这个地址的远程 shell，是它自己的调查和修复操作。2.63 之前的脚本版本会把这类 shell 算作痕迹，无法区分是不是 GL.iNet 的。请更新脚本后再运行一次，看看它是否符合 GL.iNet 确认的情况。',
         ['GL.iNet 的说明只适用于这段时间内、连到它所列端口（5088、30000–46005、50000 和 50001）的连接。脚本从 2.63 版起会检查这两点，并把每个这样的 shell 列出来供你查看：符合的标为 “glinet-shell”（可能是 GL.iNet 自己的调查），其他的标为 “remote-shell”。', '在当前版本检查之前，这个结果既不能说明这台{dev}被攻击过，也不能说明它是干净的。如果新版本把 shell 列出来供查看，或者发现了其他东西，请按它届时的提示操作。'],
         'GL.iNet 表示，11 月 20 日 19:13 至 11 月 21 日 12:57（UTC）期间连到这个地址的远程 shell，是它自己的调查和修复操作。你发现的情况是否落在这段时间内，社区脚本从 2.63 版起可以判断。请运行它。'],
+      ro: ['远程 shell 正在运行', '这台{dev}上有一个远程 shell 正在运行，不在 GL.iNet 所确认的范围内', '脚本没有发现任何已知痕迹。但这台{dev}上有一个远程 shell 正在运行，而且不在 GL.iNet 所确认的自身调查范围内。请先保存证据，然后重启{dev}：重启会结束这个 shell。',
+        ['远程 shell 会接收连接另一端发来的命令，并以最高权限执行。脚本看不到另一端是谁。它把这个 shell 标为 “remote-shell” 列出来供你查看，因为它的启动时间、连接目标或其他行为不在 GL.iNet 所确认的范围内。具体是哪一点，脚本的输出里有说明。', 'GL.iNet 确认为自身调查的，只有 11 月 20 日 19:13 至 11 月 21 日 12:57（UTC）期间连到 170.39.226.219 的 5088、30000–46005、50000 或 50001 端口的连接。如果重启之后 shell 又出现了，说明{dev}上有东西在启动它。']],
+      rg: ['远程 shell 正在运行', '这台{dev}上有一个远程 shell 正在运行：可能是 GL.iNet 自己的调查，但不是证据', '它符合 GL.iNet 所确认的自身调查范围，但脚本看不到另一端是谁。脚本没有发现任何已知痕迹。请先保存证据，然后重启{dev}：重启会结束这个 shell。',
+        ['GL.iNet 表示，11 月 20 日 19:13 至 11 月 21 日 12:57（UTC）期间连到 170.39.226.219 的 5088、30000–46005、50000 或 50001 端口的远程 shell，是它自己的调查和修复操作。这个 shell 符合这些条件，所以脚本把它标为 “glinet-shell” 列出来供你查看：可能是 GL.iNet 自己的调查。', '但这不是证据。远程 shell 会接收另一端发来的命令，并以最高权限执行，不管另一端是谁。重启会结束它。如果重启之后它又出现了，说明{dev}上有东西在启动它。']],
       m: ['已被感染', '这台{dev}上有 gl-helper 恶意软件', '脚本发现了 GL.iNet 安全公告中提到的恶意软件。它在每次重启后都会重新启动，让攻击者完全控制这台{dev}。',
         ['这个恶意软件是通过 GL.iNet 的云服务装上去的。它会保持自己一直运行，隐藏自己的网络连接，并从攻击者的服务器获取命令。', '{dev}上保存的一切都应视为已被读取，与它相连的一切也都可能被访问过。']],
       b: ['已被感染', '这台{dev}上有一个更早的后门', '这不是 11 月 20 日的那次攻击。它是论坛用户在排查那次攻击时发现的一个隐藏程序，可能已经在这台{dev}上存在好几个月了。',
@@ -514,6 +552,9 @@ const T = {
       rs: ['设备在 11 月 19 日之后重启过', '远程访问通道以及它留在内存里的东西，重启后都会消失。脚本只能看到现在还在的东西。'],
       rv: ['另外还列出了 {n} 处改动，供你自己查看', '脚本会把所有与固件不同、又无法归类的地方都列出来。这些几乎总是你自己的设置和安装的程序。每一项是什么，脚本的输出里有说明。有两类例外，都是远程 shell：“glinet-shell” 可能是 GL.iNet 自己的调查，落在 GL.iNet 所确认的时间和端口范围内，但这不是证据；“remote-shell” 不在 GL.iNet 所确认的范围内。如果看到其中任何一类，请先保存证据（sh gl-helper-triage.sh --archive），然后重启设备（这会结束正在运行的 shell），再运行一次脚本。'],
       lb: ['社区已知的恶意软件文件', '脚本把这个文件列为供查看的改动，而它的指纹在社区的已知恶意软件列表上。--fix 不会删除它：它只删除自己认识的痕迹。请把设备当作已被感染来处理，在不保留设置的情况下重新刷写固件。'],
+      so: ['一个不在 GL.iNet 所确认范围内的远程 shell 正在运行', '设备上有一个程序接收连接另一端发来的命令并执行。脚本把它标为 “remote-shell” 列出来供你查看：它的启动时间、连接目标或其他行为不在 GL.iNet 所确认的自身调查范围内。具体是哪一点，脚本的输出里有说明。重启会结束它。'],
+      sg: ['一个远程 shell 正在运行，可能是 GL.iNet 自己的调查', '它连着 170.39.226.219，启动时间和端口都符合 GL.iNet 所确认的自身调查范围。脚本把它标为 “glinet-shell” 列出来供你查看。这不是证据：脚本看不到另一端是谁。重启会结束它。'],
+      sp: ['远程 shell 的辅助文件还在，但没有 shell 在运行', '远程 shell 会在内存里留下一个小的辅助文件 /tmp/f。这个文件还在，但现在没有这样的 shell 在运行。脚本把它列出来供你查看，标为 “glinet-shell” 或 “remote-shell”。重启会清除它。'],
     },
     steps: {
       gcoff: ['立即关闭 GoodCloud 和 AstroWarp', '攻击是通过 GoodCloud 进来的，而有问题的那部分代码仍然在大多数设备的固件里。请在管理界面里关闭 GoodCloud 开关，或者在路由器上执行：', GC_OFF],
@@ -534,6 +575,8 @@ const T = {
       again: ['过几天再运行一次脚本', '随着社区了解的情况越来越多，脚本每天都会更新好几次。早期版本判定为干净的设备，不一定真的干净。'],
       rerun: ['更新脚本后再运行一次', '当前版本会根据 shell 的启动时间和端口，检查它是否符合 GL.iNet 所确认的自身调查范围。请在设备上依次执行下面两条命令。'],
       runit: ['运行社区脚本', '从 2.63 版起，它会根据 shell 的启动时间和端口，检查它是否符合 GL.iNet 所确认的自身调查范围。请下载后在设备上运行。'],
+      restart: ['然后重启设备', '请在证据已经从设备上复制出来之后再做。可以在网页管理界面里重启，或者拔掉电源片刻。重启会结束这个远程 shell。'],
+      recheck: ['重启之后再运行一次脚本', '如果远程 shell 又出现了，说明设备上有东西在启动它。这时请用你自己下载的固件文件重新刷写固件，不保留设置，也不要导入从这台设备备份出来的配置。', 'sh gl-helper-triage.sh'],
       sure: ['如果攻击期间 GoodCloud 是开启的，仍然建议考虑重新刷写固件', '虽然没有发现痕迹，但重启之后什么都无法排除。不保留设置重新刷写固件并更换密码是最稳妥的做法。'],
     },
   },
@@ -640,22 +683,33 @@ function read() {
   if (c.v && !location.hash) { try { history.replaceState(null, '', '/#' + clean(location.pathname.replace(/^.*\//, ''))); } catch { /* stays as it is */ } }
   return c;
 }
-// Which of the page's results the codes amount to.
+// Which of the page's results the codes amount to. "shell" says what the code holds about a
+// remote shell: 'old' the shell of a version before 2.63 (SHELL), from 2.63 on 'out' one
+// outside what GL.iNet confirmed still runs (ps), 'gl' only one that matches GL.iNet's
+// details still runs (cs), 'pipe' only its pipe is left (pp); '' nothing of a shell.
 function classify(c) {
   const has = (set) => c.k.some((x) => set.includes(x)), bd = c.b === '1' || c.k.some((x) => x[0] === 'b');
+  // from 2.63 on ps, cs and pp say what the script listed for review (LIVE); hand-ticked
+  // results (2.0) and the long form of 2.39 and 2.40 are older
+  const v = /^(\d+)\.(\d+)$/.exec(c.v || ''), live = !!v && (Number(v[1]) > 2 || (Number(v[1]) === 2 && Number(v[2]) >= 63));
+  const shell = !has(SHELL) ? '' : !live ? 'old' : c.k.includes('ps') ? 'out' : c.k.includes('cs') ? 'gl' : 'pipe';
   let main = 'c';
   if (c.r === 'm' || has(MALWARE)) main = has(MALWARE) ? 'm' : 's';
   else if (c.r === 'a' || has(['cc', 'fw', 'it'])) main = c.k.includes('it') ? 'i' : 'a';
-  // a remote shell alone: it may be GL.iNet's investigation, and only the current version
-  // of the script can tell (s). Anything else that was found says more.
-  else if (has(SHELL)) main = 's';
+  // a remote shell alone, from a version before 2.63: it may be GL.iNet's investigation, and
+  // only the current version of the script can tell (s). Anything else that was found says more.
+  else if (shell === 'old') main = 's';
   // a file listed for review that the community list knows as malware: infected. Where a
   // trace of the malware or the older backdoor alone says more, that stays.
   const weak = main === 'c' || main === 's';
   if (c.lb && (weak ? !bd : main === 'a' || main === 'i')) main = 'l';
-  if (weak && bd) return { main: 'b', also: false };
+  if (weak && bd) return { main: 'b', also: false, shell };
+  // a remote shell that still runs (2.63 on) and nothing else known: its own verdict, ro when
+  // one is outside what GL.iNet confirmed, rg when it is probably GL.iNet's. Next to anything
+  // else, that stays, and the shell gets a box of its own.
+  if (main === 'c' && (shell === 'out' || shell === 'gl')) main = shell === 'out' ? 'ro' : 'rg';
   if (main === 'c' && c.n === '1') main = 'cr';
-  return { main, also: bd };
+  return { main, also: bd, shell };
 }
 
 function render() {
@@ -688,8 +742,13 @@ function render() {
   }
   if (c.f === '2') box(t.fix2, 'warn'); if (c.f === '3') box(t.fix3, 'bad');
   if (cls.also) box(t.also, 'bad');
-  // a remote shell next to other finds: what GL.iNet said, once (with the shell alone the top says it)
-  if (cls.main !== 's' && c.k.some((k) => SHELL.includes(k))) box(t.glinet, 'warn');
+  // a remote shell of a version before 2.63 next to other finds: what GL.iNet said, once
+  // (with the shell alone the top says it)
+  if (cls.shell === 'old' && cls.main !== 's') box(t.glinet, 'warn');
+  // from 2.63 on: a shell that still runs next to a verdict on something else, a box of its
+  // own; its pipe alone, a short note, whatever the verdict
+  if ((cls.shell === 'out' || cls.shell === 'gl') && cls.main !== 'ro' && cls.main !== 'rg') box(t.run[cls.shell], 'warn');
+  if (cls.shell === 'pipe') box(t.pipe, 'info');
   { // firmware: what the list of firmware.gl-i.net says for this model and version
     const fw = fwState(c.dev, FIRMWARE);
     if (fw) {
@@ -708,13 +767,14 @@ function render() {
   // What was found: one row per finding. On the left what kind of thing it is, in the
   // script's own word (IOC, PERSIST, REVIEW) and in a plain one; above the list, once,
   // what those words mean.
-  const list = c.k.length || c.lb ? [...c.k] : ['none'];
+  // ps, cs and pp from 2.63 on are a shell listed for review: rows of their own (LIVE)
+  const live = cls.shell && cls.shell !== 'old', list = c.k.length || c.lb ? c.k.map((k) => (live && LIVE[k]) || k) : ['none'];
   if (c.lb) list.push('lb');
   if (c.n === '1' && c.v !== 'hand') list.push('rs'); if (c.rv) list.push('rv');
-  const typeOf = (k) => (k === 'none' ? 'ok' : k === 'rs' || k === 'vc' ? 'note' : k === 'rv' ? 'review' : k === 'pe' ? 'persist' : SHELL.includes(k) ? 'shell' : 'ioc'), types = [...new Set(list.map(typeOf))];
+  const typeOf = (k) => (k === 'none' ? 'ok' : k === 'rs' || k === 'vc' ? 'note' : k === 'rv' ? 'review' : k === 'pe' ? 'persist' : SHELL.includes(k) ? 'shell' : Object.values(LIVE).includes(k) ? 'rshell' : 'ioc'), types = [...new Set(list.map(typeOf))];
   page.append(el('h2', t.hFound));
   const lg = el('p', null, 'legend');
-  for (const ty of ['ioc', 'shell', 'persist', 'review']) if (types.includes(ty)) { const x = el('span'); x.append(el('b', t.types[ty][0], 'tag ' + ty), ' ' + t.legend[ty]); lg.append(x); }
+  for (const ty of ['ioc', 'shell', 'rshell', 'persist', 'review']) if (types.includes(ty)) { const x = el('span'); x.append(el('b', t.types[ty][0], 'tag ' + ty), ' ' + t.legend[ty]); lg.append(x); }
   if (lg.children.length) page.append(lg);
   const found = el('div', null, 'card rows');
   for (const k of list) {
