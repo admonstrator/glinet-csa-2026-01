@@ -245,11 +245,13 @@ see who was at the other end, so a shell that matches them is listed for review 
   otherwise.
 
 Both kinds are `REVIEW` like any other item for review, and none counts for a verdict:
-`--fix` ends and removes none of them, none is in the report's list of findings or among
-the kinds of the result code, and they set its part for review. A device with nothing
-else gets the clean verdict. A shell of either kind that still runs (one of its
-processes, or a connection a shell holds) gets a line under the verdict, also after
-`--fix`, and its pipe alone gets one when no shell runs any more:
+`--fix` ends and removes none of them, and none is in the report's list of findings. In
+the result code they set the part for review, and three of its kinds say what is left of
+the shell: `ps` (outside what GL.iNet confirmed) or `cs` (probably GL.iNet's) when one
+still runs, `pp` when only its pipe is left (see [result-code.md](result-code.md)). A
+device with nothing else gets the clean verdict. A shell of either kind that still runs
+(one of its processes, or a connection a shell holds) gets a line under the verdict, also
+after `--fix`, and its pipe alone gets one when no shell runs any more:
 
 ```text
    Found: a remote shell outside what GL.iNet confirmed, still running (REVIEW remote-shell).

@@ -30,11 +30,23 @@ after a dash (`csa.gl-i.net/#AA006011D-2PJ2W`, since 2.45). With them the page s
 newer firmware exists for the device, from the list of
 [firmware.gl-i.net](https://firmware.gl-i.net/). The first nine work without them.
 
-Since 2.63 the remote shell to `170.39.226.0/24` gives no kind in the code: it is a
-change for review, `glinet-shell` (probably GL.iNet's investigation) or `remote-shell`
-(outside what GL.iNet confirmed), never `IOC`, and sets the part for review like any
-other (see [indicators.md](indicators.md#running-processes)). The kinds for its process, its pipe and
-its connection now come only from codes of older versions, and the page still reads them.
+Three kinds of the code belong to the remote shell to `170.39.226.0/24`, and what they mean
+depends on the version in the code. Up to 2.62 they were its process (`ps`), its pipe
+`/tmp/f` (`pp`) and its connection (`cs`), each an `IOC`. Since 2.63 the shell is a change
+for review, `glinet-shell` (probably GL.iNet's investigation) or `remote-shell` (outside
+what GL.iNet confirmed), never `IOC` (see [indicators.md](indicators.md#running-processes)),
+and the same three kinds say what is left of it:
+
+| Kind | Since 2.63 |
+| --- | --- |
+| `ps` | a remote shell outside what GL.iNet confirmed still runs: a process or a connection of `REVIEW remote-shell` |
+| `cs` | a remote shell that matches GL.iNet's details still runs: a process or a connection of `REVIEW glinet-shell` |
+| `pp` | no shell runs, but the pipe `/tmp/f` of one is left, of either kind; only without `ps` and `cs` |
+
+`ps` and `cs` can both be set. Like every kind they come from what was found before
+`--fix`, which leaves the shell alone in any case. The shell also sets the part for review,
+like any other item for review; the script's verdict is the same as without it. The page
+reads each code by its version, so codes of older versions keep their old meaning.
 
 No path, no name, no serial number, no ID: nothing in the code tells this device from
 another of its kind. It comes after `#`, the part of an address that a browser does not
