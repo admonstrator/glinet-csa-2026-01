@@ -643,6 +643,12 @@ one into and a short list to tick by hand.
   scripts before 2.63, which cannot tell GL.iNet's investigation from another shell. Alone
   they give "CHECK AGAIN": the page says what GL.iNet said and asks to update the script
   and run it again. Next to other finds those decide, and the page adds what GL.iNet said.
+  From 2.63 on a remote shell has no bit of its own: GL.iNet's is INFO and not in the
+  code, any other is REVIEW and counts among the other changes listed for review.
+- The firewall rule and the cloud handler's state file (`fw`, `cc`) give "ATTACKED": a
+  command sent through GL.iNet's cloud ran. The page does not say who sent it, because the
+  trace does not show it, and it does not claim that no remote access is open: a result of
+  2.63 can come from a device on which GL.iNet's shell still runs.
 - The worker puts in the version of the script it serves, and the page warns when a result
   comes from an older one.
 

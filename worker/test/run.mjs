@@ -882,6 +882,11 @@ if (process.argv[2] === 'serve') {
     const ATT = { en: /attacker/i, de: /Angreifer/, zh: /攻击者/ };
     expect('result page: the texts of ps, pp, cs and of their result no longer give the attacker a remote access, in English, German and Chinese', ['en', 'de', 'zh'].every((l) => !ATT[l].test(JSON.stringify([T[l].kinds.ps, T[l].kinds.pp, T[l].kinds.cs, T[l].results.s, T[l].glinet, T[l].legend.shell, T[l].results.a[3][1]]))));
     expect('result page: they say what GL.iNet said and when, that versions before 2.63 count such a shell as a trace, and to run the current script', ['en', 'de', 'zh'].every((l) => { const s = T[l].results.s; return [s[1], T[l].glinet[0], T[l].kinds.ps[0], T[l].kinds.pp[1]].every((x) => x.includes('170.39.226.219')) && [s[2], s[4], T[l].glinet[1]].every((x) => ['19:13', '12:57', '2.63', 'GL.iNet'].every((y) => x.includes(y))) && s[3].length === 2 && s[3].join(' ').includes('GL.iNet investigation, safe'); }));
+    // the firewall rule and the state file (a): a command sent through GL.iNet's cloud ran; the trace does not show who sent it,
+    // and a result of 2.63 can come from a device on which GL.iNet's shell still runs
+    const NOACC = { en: /remote access/i, de: /Fernzugang/, zh: /远程访问/ };
+    expect('result page: the verdict on a command (a) says that a command sent through GL.iNet’s cloud ran, names no sender and claims no closed remote access, in English, German and Chinese; the clean results neither', ['en', 'de', 'zh'].every((l) => { const a = T[l].results.a, c = T[l].results.c, cr = T[l].results.cr; return !ATT[l].test(JSON.stringify([a[1], a[2], a[3], c[3], cr[3]])) && !NOACC[l].test(JSON.stringify([a[2], c[3][0], cr[3][0]])) && a[1].includes('GL.iNet') && a[3][1].includes('GL.iNet investigation, safe') && c[3][0].includes('2.63') && cr[3][0].includes('2.63'); }) && T.en.results.a[0] === 'ATTACKED' && T.de.results.a[0] === 'ANGEGRIFFEN' && T.zh.results.a[0] === '已被攻击' && TONE.a === 'bad' && sc(['fw']).main === 'a' && sc(['cc']).main === 'a');
+    expect('result page: the box on GL.iNet’s shell and the result “check again” name GL.iNet’s ports in every language', ['en', 'de', 'zh'].every((l) => [T[l].glinet[1], T[l].results.s[3][0]].every((x) => ['5088', '30000–46005', '50000', '50001'].every((p) => x.includes(p)))));
   }
   // ---- KV read through memory, and KV that refuses reads
   {
