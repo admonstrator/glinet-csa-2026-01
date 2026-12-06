@@ -133,9 +133,9 @@ FW_RULE_RE='^-A SDWAN_IP_MAPPING .*-d 127\.0\.0\.1(/32)? .*--to-destination 127\
 # 30000-46005, 50000 or 50001, were its own investigation and remediation (5088: device
 # repair), and: "This confirmation applies only to the activity identified by these
 # details." So a shell that matches all of them is INFO glinet-investigation, "GL.iNet
-# investigation, safe"; every other shell trace to SHELL_NET is REVIEW, none is IOC
-# (since 2.63). No option and no variable moves the window or the ports: a wider window
-# would call any shell safe. The minute 12:57 counts in full.
+# investigation, safe"; every other shell trace to SHELL_NET is REVIEW remote-shell, none
+# is IOC (since 2.63; see judge_shell). No option and no variable moves the window or the
+# ports: a wider window would call any shell safe. The minute 12:57 counts in full.
 PROC_RE='crond -i /tmp/\.log'
 SHELL_IP='170.39.226.219'
 GLI_FROM='2026-11-20 19:13:00 UTC'
@@ -1992,41 +1992,123 @@ gli_port() {
 	return 1
 }
 
-# The remote shell's processes, judged as one shell (since 2.63): by the earliest start
-# among them, as the report's shell_started is, and by every address of SHELL_NET and
-# every port on their command lines. A command line without a port does not count
-# against it. When all of it is GL.iNet's investigation, each process is INFO
-# glinet-investigation and its number goes to glipids, which the pipe and the connections
-# follow; otherwise each is REVIEW and says why. Never IOC, and --fix stops none of them.
+# The addresses of SHELL_NET on command lines (one per line of input), each once with the
+# port that follows it: "170.39.226.219 50001", or "-" where no port can be read, as in a
+# URL without one or in "telnet 170.39.226.219".
+shell_addrs() {
+	awk '{ s = $0
+		while (match(s, /170\.39\.226\.[0-9]+/)) {
+			a = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); p = "-"
+			if (match(s, /^[: ][0-9]+/)) p = substr(s, 2, RLENGTH - 1)
+			if (!((a " " p) in seen)) { seen[a " " p] = 1; print a " " p }
+		} }'
+}
+# The parent of a process, from /proc/<pid>/status
+proc_ppid() { sed -n 's/^PPid:[[:space:]]*//p' "/proc/$1/status" 2>/dev/null | head -n 1; }
+# The nearest process above a process (its parent, the parent's parent, ...) whose number
+# is in the first column of a file: that number, or nothing. Init ends the chain.
+proc_above() { # pid, file
+	local p=$1 n=0
+	while [ "$n" -lt 32 ]; do
+		p=$(proc_ppid "$p")
+		case $p in '' | 0 | 1 | *[!0-9]*) return 0 ;; esac
+		[ "$p" = "$1" ] && return 0
+		cut -f1 "$2" 2>/dev/null | grep -qxF -- "$p" && { echo "$p"; return 0; }
+		n=$((n + 1))
+	done
+	return 0
+}
+
+# The remote shell's processes (since 2.63; the review of 2.63's first draft). Each shell
+# process (shellprocs) is judged by its own start, or as part of the loop that started it:
+# one whose parent chain reaches another shell process is judged with that one, so the
+# loop's cat, its "sh -i" and an nc that it starts again later belong to the loop. On its
+# own command line every address of SHELL_NET must be SHELL_IP with a port of GL.iNet's
+# list that can be read; a command line without such an address (cat /tmp/f) does not
+# count against it. A tool of remote shells (toolprocs, TOOL_RE) under a shell process is
+# part of that shell too, and listed nowhere else; under none it is REVIEW process, as it
+# was before. GL.iNet's investigation is INFO glinet-investigation, all else REVIEW
+# remote-shell with the reason. shellpids gets each of them, G for GL.iNet's and R for
+# the others, with its command line: the pipe, the connections and the archive follow it.
+# Never IOC, and --fix stops none of them.
 judge_shell() {
-	local s why h p pid st comm cmd t
-	: >"$TMP/glipids"
-	[ -s "$TMP/shellprocs" ] || return 0
-	s=$(cut -f2 "$TMP/shellprocs" | grep '^[0-9]' | sort | head -n 1)
-	case $(gli_when "$s") in
-	in) why= ;;
-	before) why="it started before GL.iNet's window" ;;
-	after) why="it started after GL.iNet's window" ;;
-	unset) why="the clock was not set when it started" ;;
-	*) why="its start cannot be read" ;;
-	esac
-	for h in $(cut -f4 "$TMP/shellprocs" | grep -oE '170\.39\.226\.[0-9]+' | sort -u); do
-		[ "$h" = "$SHELL_IP" ] || why="${why:+$why; }it names $h"
-	done
-	for p in $(cut -f4 "$TMP/shellprocs" | grep -oE '170\.39\.226\.[0-9]+[: ][0-9]+' | sed 's/.*[: ]//' | sort -un); do
-		gli_port "$p" || why="${why:+$why; }it uses port $p"
-	done
+	local pid st comm cmd sw cw a p q w t m
+	: >"$TMP/shellpids"
+	: >"$TMP/shelljudge"
+	while IFS="$TAB" read -r pid st comm cmd; do
+		case $(gli_when "$st") in
+		in) sw=- ;;
+		before) sw="it started before GL.iNet's window" ;;
+		after) sw="it started after GL.iNet's window" ;;
+		unset) sw="the clock was not set when it started" ;;
+		*) sw="its start cannot be read" ;;
+		esac
+		cw=
+		printf '%s\n' "$cmd" | shell_addrs >"$TMP/saddr"
+		while read -r a p; do
+			[ "$a" = "$SHELL_IP" ] || cw="${cw:+$cw; }it names $a"
+			if [ "$p" = - ]; then
+				case $cw in *"its port cannot be read"*) ;; *) cw="${cw:+$cw; }its port cannot be read" ;; esac
+			elif ! gli_port "$p"; then cw="${cw:+$cw; }it uses port $p"; fi
+		done <"$TMP/saddr"
+		# what fetches from the malware's servers is never GL.iNet's investigation
+		printf '%s\n' "$cmd" | grep -qiE "$KVM_IP_RE" && cw="${cw:+$cw; }it names a server of the malware"
+		q=$(proc_above "$pid" "$TMP/shellprocs")
+		printf '%s\t%s\t%s\t%s\n' "$pid" "${q:--}" "$sw" "${cw:--}" >>"$TMP/shelljudge"
+	done <"$TMP/shellprocs"
+	# from the top of each chain down: a process with no shell process above it by its own
+	# start, the others by the one above them. "-" where nothing speaks against it.
+	awk -F '\t' '{ n++; id[n] = $1; up[$1] = $2; sw[$1] = $3; cw[$1] = $4 }
+		function join(a, b) { return (a == "-") ? b : ((b == "-") ? a : (a "; " b)) }
+		END {
+			for (k = 0; k < n; k++)
+				for (i = 1; i <= n; i++) {
+					p = id[i]; q = up[p]
+					if (p in w) continue
+					if (q == "-") w[p] = join(sw[p], cw[p])
+					else if (q in w) w[p] = join(cw[p], (w[q] == "-") ? "-" : ("it runs under pid " q ", a remote shell outside it as well"))
+				}
+			for (i = 1; i <= n; i++) { p = id[i]; print p "\t" up[p] "\t" ((p in w) ? w[p] : "its parent processes cannot be told apart") }
+		}' "$TMP/shelljudge" >"$TMP/shelljudged"
+	while IFS="$TAB" read -r pid st comm cmd; do
+		w=$(grep "^$pid$TAB" "$TMP/shelljudged" | head -n 1)
+		q=$(printf '%s\n' "$w" | cut -f2); w=$(printf '%s\n' "$w" | cut -f3)
+		shell_add "$pid" "$q" "$w" "$st" "$comm" "$cmd"
+	done <"$TMP/shellprocs"
 	while IFS="$TAB" read -r pid st comm cmd; do
 		[ "$st" = - ] && st=
-		t="started $st"
-		[ -n "$s" ] && [ "$s" != "$st" ] && t="$t (the shell: $s)"
-		if [ -z "$why" ]; then
-			echo "$pid" >>"$TMP/glipids"
-			add INFO glinet-investigation "$pid" "$GLI_SAFE GL.iNet's own remote shell from its investigation (its post of 4 December 2026). It still runs and keeps trying to reach $SHELL_IP; a restart ends it. $t comm=$comm cmd=$cmd"
-		else
-			add REVIEW process "$pid" "remote shell outside what GL.iNet confirmed: $why. $GLI_SAYS. $t comm=$comm cmd=$cmd"
+		q=$(proc_above "$pid" "$TMP/shellprocs")
+		if [ -z "$q" ]; then
+			add REVIEW process "$pid" "tool that remote shells use (GL.iNet staff's process check): started $st comm=$comm cmd=$cmd"
+			continue
 		fi
-	done <"$TMP/shellprocs"
+		m=$(grep "^$q$TAB" "$TMP/shellpids" | cut -f2 | head -n 1)
+		w=-; [ "$m" = G ] || w="it runs under pid $q, a remote shell outside it as well"
+		shell_add "$pid" "$q" "$w" "${st:--}" "$comm" "$cmd"
+	done <"$TMP/toolprocs"
+}
+# One process of the remote shell, as judge_shell found it: pid, the shell process it runs
+# under or "-", the reasons against it or "-", start, comm, command line
+shell_add() {
+	local t u
+	t="started $4"; [ "$4" = - ] && t="start not readable"
+	u=; [ "$2" = - ] || u=" under its process $2"
+	if [ "$3" = - ]; then
+		printf '%s\tG\t%s\n' "$1" "$6" >>"$TMP/shellpids"
+		# only a process that names the address keeps trying to reach it, not the loop's cat
+		case $6 in
+		*"$SHELL_IP"*) t="It still runs and keeps trying to reach $SHELL_IP; a restart ends it. $t" ;;
+		*) t="It still runs; a restart ends it. $t" ;;
+		esac
+		if [ -z "$u" ]; then
+			add INFO glinet-investigation "$1" "$GLI_SAFE GL.iNet's own remote shell from its investigation (its post of 4 December 2026). $t comm=$5 cmd=$6"
+		else
+			add INFO glinet-investigation "$1" "$GLI_SAFE part of GL.iNet's own remote shell from its investigation (its post of 4 December 2026),$u. $t comm=$5 cmd=$6"
+		fi
+	else
+		printf '%s\tR\t%s\n' "$1" "$6" >>"$TMP/shellpids"
+		add REVIEW remote-shell "$1" "remote shell outside what GL.iNet confirmed: $3. $GLI_SAYS. $t comm=$5 cmd=$6"
+	fi
 }
 
 # What a running program is, read from the file the kernel runs (/proc/<pid>/exe, up to
@@ -2092,13 +2174,14 @@ file_atime() {
 # Process scan (live system only). Also maps socket inodes to pids for the net output.
 check_procs() {
 	: >"$TMP/shellprocs"
-	: >"$TMP/glipids"
+	: >"$TMP/toolprocs"
+	: >"$TMP/shellpids"
 	[ "$LIVE" = 1 ] && [ -r /proc/1/cmdline ] || return 0
 	: >"$TMP/procs"
 	: >"$TMP/sockets"
 	: >"$TMP/exes"
 	: >"$TMP/pidtick"
-	local d f pid exe comm cmd sha known prog u named k st
+	local d f pid exe comm cmd sha known prog u named k st shp
 	for d in /proc/[0-9]*; do
 		pid=${d#/proc/}
 		[ "$pid" = $$ ] && continue
@@ -2187,15 +2270,18 @@ check_procs() {
 			ioc_proc "$pid" "GL.iNet's quick check (crond -i /tmp/.log, the name gl-helper gives itself): started $(proc_start "$pid") comm=$comm exe=$exe cmd=$cmd"
 			continue
 		fi
-		# the remote shell: judged as a whole after this loop (judge_shell), "-" for a start
-		# that cannot be read
+		# the remote shell: judged after this loop (judge_shell), "-" for a start that cannot
+		# be read. What it runs is checked below like any other program; it is not listed
+		# again as a tool of remote shells (review of 2.63's first draft).
+		shp=0
 		if printf '%s\n' "$cmd" | grep -qE "$SHELL_RE"; then
 			if printf '%s\n' "$cmd" | active_in 0 1 | grep -E "$SHELL_RE" | grep -qE "$SHELL_USE_RE"; then
+				shp=1
 				st=$(proc_start "$pid")
 				printf '%s\t%s\t%s\t%s\n' "$pid" "${st:--}" "$comm" "$cmd" >>"$TMP/shellprocs"
-				continue
+			else
+				add REVIEW process "$pid" "names the address or the pipe of the reported remote shell, but is not made like it: started $(proc_start "$pid") comm=$comm cmd=$cmd"
 			fi
-			add REVIEW process "$pid" "names the address or the pipe of the reported remote shell, but is not made like it: started $(proc_start "$pid") comm=$comm cmd=$cmd"
 		fi
 		if printf '%s\n' "$cmd" | grep -qiE "$KVM_IP_RE"; then
 			printf '%s\n' "$cmd" >"$TMP/srvcmd"
@@ -2210,8 +2296,10 @@ check_procs() {
 			*) add REVIEW process "$pid" "names a server of the malware, but does not fetch from it: started $(proc_start "$pid") comm=$comm cmd=$cmd" ;;
 			esac
 		fi
-		if printf '%s\n' "$cmd" | grep -qE "$TOOL_RE"; then
-			add REVIEW process "$pid" "tool that remote shells use (GL.iNet staff's process check): started $(proc_start "$pid") comm=$comm cmd=$cmd"
+		# a tool of remote shells: judged after this loop too, with the shell it runs under
+		if [ "$shp" = 0 ] && printf '%s\n' "$cmd" | grep -qE "$TOOL_RE"; then
+			st=$(proc_start "$pid")
+			printf '%s\t%s\t%s\t%s\n' "$pid" "${st:--}" "$comm" "$cmd" >>"$TMP/toolprocs"
 		fi
 		if [ -n "$exe" ] && has_at applet-hijack "$exe"; then
 			ioc_proc "$pid" "runs replaced applet: comm=$comm exe=$exe cmd=$cmd"
@@ -2289,18 +2377,20 @@ mp_module_start() {
 	return 1
 }
 
-# The pipe /tmp/f (since 2.63): GL.iNet's investigation when its time lies in GL.iNet's
-# window, or when a shell that judge_shell found to be GL.iNet's uses it now, by its command
-# line or an open file: the loop makes the pipe anew, so its time can be recent. Otherwise
-# REVIEW. Never IOC, and --fix leaves it.
+# The pipe /tmp/f (since 2.63) goes with the shell that uses it now, by its command line or
+# an open file (judge_shell, shellpids): REVIEW when a shell outside what GL.iNet confirmed
+# uses it, GL.iNet's investigation when only GL.iNet's shell does (the loop makes the pipe
+# anew, so its time can be recent). With no shell that uses it, by its own time: GL.iNet's
+# investigation in GL.iNet's window, REVIEW otherwise. Never IOC, and --fix leaves it.
 shell_pipe() {
-	local t why u=0 pid
+	local t why pid m cmd ug= ur=
 	t=$(file_time "$1")
-	while read -r pid; do
-		grep "^$pid$TAB" "$TMP/shellprocs" | cut -f4 | grep -qE '/tmp/f([ ;|>]|$)' && u=1
+	while IFS="$TAB" read -r pid m cmd; do
 		# shellcheck disable=SC2012 # fd names are numbers
-		ls -l "/proc/$pid/fd" 2>/dev/null | grep -q ' -> /tmp/f$' && u=1
-	done <"$TMP/glipids"
+		if printf '%s\n' "$cmd" | grep -qE '/tmp/f([ ;|>]|$)' || ls -l "/proc/$pid/fd" 2>/dev/null | grep -q ' -> /tmp/f$'; then
+			if [ "$m" = G ]; then ug=${ug:-$pid}; else ur=${ur:-$pid}; fi
+		fi
+	done <"$TMP/shellpids"
 	case $(gli_when "$t") in
 	in) why= ;;
 	before) why="its last data was before GL.iNet's window" ;;
@@ -2308,12 +2398,14 @@ shell_pipe() {
 	unset) why="its time is from before the clock was set" ;;
 	*) why="its time cannot be read" ;;
 	esac
-	if [ "$u" = 1 ]; then
+	if [ -n "$ur" ]; then
+		add REVIEW remote-shell /tmp/f "pipe of a remote shell outside what GL.iNet confirmed: a shell outside it still runs and uses it (pid $ur), last data $(shown_time "$t"). $GLI_SAYS"
+	elif [ -n "$ug" ]; then
 		add INFO glinet-investigation /tmp/f "$GLI_SAFE pipe of GL.iNet's own remote shell from its investigation (its post of 4 December 2026), which still runs and uses it; last data $(shown_time "$t")"
 	elif [ -z "$why" ]; then
-		add INFO glinet-investigation /tmp/f "$GLI_SAFE pipe of GL.iNet's own remote shell from its investigation (its post of 4 December 2026), last data $(shown_time "$t")"
+		add INFO glinet-investigation /tmp/f "$GLI_SAFE pipe of GL.iNet's own remote shell from its investigation (its post of 4 December 2026), last data $(shown_time "$t"). No shell uses it now"
 	else
-		add REVIEW pipe /tmp/f "pipe of a remote shell outside what GL.iNet confirmed: $why, and no shell of GL.iNet's that still runs uses it. $GLI_SAYS. A shell used it since the last boot, last data $(shown_time "$t")"
+		add REVIEW remote-shell /tmp/f "pipe of a remote shell outside what GL.iNet confirmed: $why, and no shell that still runs uses it. $GLI_SAYS. A shell used it since the last boot, last data $(shown_time "$t")"
 	fi
 }
 
@@ -2385,12 +2477,12 @@ check_tmp() {
 		# the cloud within the same two minutes would not be told apart.
 		if [ "$n" = 0 ] && [ "$aw" = off ] && mp_module_start "$f"; then
 			if vendor_cleanup && a=$(built_epoch) && [ "$(date -u -r "$f" +%s 2>/dev/null || echo 0)" -ge "$a" ]; then
-				add REVIEW state-file /etc/mp_ip_mapping_info "$w, empty: written after this firmware was built, together with the SD-WAN module's other state files. This firmware has the fix and refuses the attack's command; its SD-WAN module writes the file at its own start. Not counted as a trace"
+				add REVIEW state-file /etc/mp_ip_mapping_info "$w, empty: written after this firmware was built, together with the SD-WAN module's other state files. This firmware has the fix and refuses such commands; its SD-WAN module writes the file at its own start. Not counted as a trace"
 			else
-				add REVIEW state-file /etc/mp_ip_mapping_info "$w, empty: written together with the SD-WAN module's other state files, as the module does when it starts (AstroWarp switched on, or a restart with it on). Most likely not the attack, so not counted as a trace; a command from the cloud within the same two minutes would look the same"
+				add REVIEW state-file /etc/mp_ip_mapping_info "$w, empty: written together with the SD-WAN module's other state files, as the module does when it starts (AstroWarp switched on, or a restart with it on). Most likely no such command, so not counted as a trace; a command sent through GoodCloud within the same two minutes would look the same"
 			fi
 		elif [ "$n" = 0 ] && [ "$aw" = off ] && awk -v a="$t" -v b="$ATTACK_FROM" 'BEGIN { exit !(a >= b) }'; then
-			add IOC cloud-command /etc/mp_ip_mapping_info "$w, empty, AstroWarp off: a crafted command from the cloud ran here, as in the reported attack. This trace survives a restart"
+			add IOC cloud-command /etc/mp_ip_mapping_info "$w, empty, AstroWarp off: a crafted command sent through GoodCloud ran here. This trace survives a restart"
 		else
 			add REVIEW state-file /etc/mp_ip_mapping_info "$w, $n bytes, AstroWarp $aw: the cloud handler for SD-WAN IP mapping ran then. The reported attack came through it; normal if you use AstroWarp"
 		fi
@@ -2450,14 +2542,14 @@ check_firewall() {
 		awk -F '\t' '$2 ~ /-j (DNAT|REDIRECT)/ || $2 ~ /^-A SDWAN_IP_MAPPING / {print $1 ": " $2}' "$TMP/fw-rules" | clean_lines >>"$TMP/fw-redirect"
 		awk -F '\t' -v re="$FW_RULE_RE" '$2 ~ re' "$TMP/fw-rules" >"$TMP/fw-ioc"
 		while IFS="$TAB" read -r p f; do
-			add IOC fw-rule "$p:SDWAN_IP_MAPPING" "rule left by a crafted command from the cloud; the command that opened the reported remote shell began with it: $f"
+			add IOC fw-rule "$p:SDWAN_IP_MAPPING" "rule left by a crafted command sent through GoodCloud; the command that opened the reported remote shell began with it: $f"
 		done <"$TMP/fw-ioc"
 	fi
 	if tool_ok nft && nft list ruleset >"$TMP/nft-ruleset.txt" 2>/dev/null; then
 		# with iptables-nft the same rules appear in both; show the nft view only without iptables
 		[ -s "$TMP/iptables-save.txt" ] || grep -E 'dnat|redirect|SDWAN_IP_MAPPING' "$TMP/nft-ruleset.txt" | sed 's/^[[:space:]]*/nft: /' | clean_lines >>"$TMP/fw-redirect"
 		if [ ! -s "$TMP/fw-ioc" ] && grep -qE 'daddr 127\.0\.0\.1 .*dnat to 127\.0\.0\.1' "$TMP/nft-ruleset.txt"; then
-			add REVIEW fw-rule "nft" "a rule redirects 127.0.0.1 to 127.0.0.1, like the rule a crafted command from the cloud leaves (see Firewall)"
+			add REVIEW fw-rule "nft" "a rule redirects 127.0.0.1 to 127.0.0.1, like the rule a crafted command sent through GoodCloud leaves (see Firewall)"
 		fi
 	fi
 	return 0
@@ -2497,26 +2589,34 @@ decode_tcp() {
 		"$TMP/sockets" $files 2>/dev/null
 }
 
-# A connection to SHELL_NET (since 2.63) follows the process that holds it: GL.iNet's
-# investigation when that is a shell judge_shell found to be GL.iNet's and it goes to
-# SHELL_IP on a port of GL.iNet's list, otherwise REVIEW. Never IOC. The line, "local ->
-# remote  pid/comm", goes to conns-gli for the Network section when it is GL.iNet's.
+# A connection to SHELL_NET (since 2.63) follows the process that holds it, or the shell
+# that process runs under (a loop starts nc again, and the new one can be missing from
+# the list of processes): GL.iNet's investigation when that is GL.iNet's shell (G in
+# shellpids) and it goes to SHELL_IP on a port of GL.iNet's list, otherwise REVIEW
+# remote-shell. Never IOC. The line, "local -> remote  pid/comm", goes to conns-gli for the
+# Network section when it is GL.iNet's; the port of one a shell holds to shellports.
 shell_conn() { # " attempt, not answered," or nothing, line
-	local r h why o
+	local r h why o q
 	r=${2#* -> }; r=${r%% *}; h=${r%:*}
 	o=${2##* }; o=${o%%/*}
-	why=
-	if grep -qxF -- "$o" "$TMP/glipids" 2>/dev/null; then :
-	elif [ "$o" = "?" ]; then why="the process that holds it is not known"
-	elif cut -f1 "$TMP/shellprocs" 2>/dev/null | grep -qxF -- "$o"; then why="the shell that holds it is outside it as well"
-	else why="it is held by a process that is not GL.iNet's shell"; fi
+	why= q=
+	if [ "$o" = "?" ]; then why="the process that holds it is not known"
+	else
+		q=$o
+		grep -q "^$o$TAB" "$TMP/shellpids" 2>/dev/null || q=$(proc_above "$o" "$TMP/shellpids")
+		if [ -z "$q" ]; then why="it is held by a process that is not GL.iNet's shell"
+		else
+			grep -q "^$q${TAB}G$TAB" "$TMP/shellpids" || why="the shell that holds it is outside it as well"
+			echo "${r##*:}" >>"$TMP/shellports"
+		fi
+	fi
 	[ "$h" = "$SHELL_IP" ] || why="${why:+$why; }it goes to $h"
 	gli_port "${r##*:}" || why="${why:+$why; }it goes to port ${r##*:}"
 	if [ -z "$why" ]; then
 		printf '%s\n' "$2" >>"$TMP/conns-gli"
-		add INFO glinet-investigation "${SHELL_NET}0/24" "$GLI_SAFE connection$1 of GL.iNet's own remote shell from its investigation (its post of 4 December 2026): $2"
+		add INFO glinet-investigation "$r" "$GLI_SAFE connection$1 of GL.iNet's own remote shell from its investigation (its post of 4 December 2026): $2"
 	else
-		add REVIEW connection "${SHELL_NET}0/24" "connection$1 outside what GL.iNet confirmed: $why. $GLI_SAYS: $2"
+		add REVIEW remote-shell "$r" "connection$1 outside what GL.iNet confirmed: $why. $GLI_SAYS: $2"
 	fi
 }
 
@@ -2538,6 +2638,7 @@ detect() {
 		# runs gets no answer: its connection is never established, only attempted.
 		decode_tcp 02 >"$TMP/conns-syn"
 		: >"$TMP/conns-gli"
+		: >"$TMP/shellports"
 		grep -F -- "-> $SHELL_NET" "$TMP/conns" | while IFS= read -r line; do shell_conn "" "$line"; done
 		grep -F -- "-> $SHELL_NET" "$TMP/conns-syn" | while IFS= read -r line; do shell_conn " attempt, not answered," "$line"; done
 		for f in $KVM_NETS; do
@@ -2810,7 +2911,11 @@ result_block() {
 	say "   Summary: $(tally IOC) $(tally PERSIST) $(tally REVIEW) $(tally INFO)"
 	[ "$(count_hard)" -gt "$(count "IOC${TAB}rtty-server")" ] && say "   ${RED}IOC${N}      a known trace of the malware. --fix removes it."
 	has_ioc rtty-server && say "   ${RED}IOC${N}      rtty-server: --fix does NOT change /etc/rtty_conf. A factory reset or reflash does."
-	[ "$(count_cmd)" -gt 0 ] && say "   ${RED}IOC${N}      cloud-command, fw-rule, installer-trace: the attack reached this device."
+	# who sent such a command is not said: the command that opened the remote shell came
+	# through the same handler, and GL.iNet says that shell was its own investigation where
+	# it matches the details it gave (since 2.63)
+	{ has_ioc cloud-command || has_ioc fw-rule; } && say "   ${RED}IOC${N}      cloud-command, fw-rule: a crafted command sent through GoodCloud ran here."
+	has_ioc installer-trace && say "   ${RED}IOC${N}      installer-trace: the malware's installer was at work on this device."
 	[ "$(count_bd)" -gt 0 ] && say "   ${RED}IOC${N}      backdoor-*: a trace of the older backdoor. --fix does NOT remove it, see below."
 	has_ioc lookup-bad && say "   ${RED}IOC${N}      lookup-bad: a file listed for review that the community list knows as malware. --fix does NOT remove it."
 	[ "$(count PERSIST)" -gt 0 ] && say "   ${YEL}PERSIST${N}  a changed rc.local or root crontab. --fix resets it only when the malware itself was found."
@@ -2829,14 +2934,16 @@ result_block() {
 	elif [ "$(count_bd)" -gt 0 ]; then
 		say "   ${RED}Verdict: INFECTED - older backdoor (urandom_seed/ulogd) found${N}"
 		say "   ${D}Not the incident of 2026-11-20: no gl-helper indicators found.${N}"
-		[ "$(count_cmd)" -gt 0 ] && say "   ${D}A crafted command from the cloud also ran on this device (cloud-command / fw-rule).${N}"
+		{ has_ioc cloud-command || has_ioc fw-rule; } && say "   ${D}A crafted command sent through GoodCloud also ran here (cloud-command / fw-rule).${N}"
+		has_ioc installer-trace && say "   ${D}The malware's installer was also at work here (installer-trace).${N}"
 	elif [ "$(count_hard)" -gt 0 ]; then
 		say "   ${RED}Verdict: INFECTED - gl-helper indicators found${N}"
 	elif has_ioc lookup-bad; then
 		# before ATTACKED, whose text says that no malware files were found (review of 2.60)
 		lb=1
 		say "   ${RED}Verdict: INFECTED - a file listed for review is known malware (community list)${N}"
-		[ "$(count_cmd)" -gt 0 ] && say "   ${RED}Also: the attack reached this device (cloud-command, fw-rule, installer-trace).${N}"
+		{ has_ioc cloud-command || has_ioc fw-rule; } && say "   ${RED}Also: a crafted command sent through GoodCloud ran here (cloud-command, fw-rule).${N}"
+		has_ioc installer-trace && say "   ${RED}Also: the malware's installer was at work on this device (installer-trace).${N}"
 	elif [ "$(count_cmd)" -gt 0 ]; then
 		if grep -q "^IOC${TAB}installer-trace${TAB}" "$FIND"; then
 			say "   ${RED}Verdict: ATTACKED - the malware's installer was at work on this device${N}"
@@ -2853,8 +2960,12 @@ result_block() {
 		fi
 	else
 		say "   ${GRN}${B}Verdict: no gl-helper indicators found${N}"
-		has_info glinet-investigation &&
-			say "   Found: a remote shell GL.iNet says is its own investigation (INFO glinet-investigation)."
+		# a shell that still runs, or only the pipe one left (review of 2.63's first draft)
+		if grep -qE "^INFO${TAB}glinet-investigation${TAB}[0-9]+${TAB}" "$FIND"; then
+			say "   Found: a remote shell, still running, that GL.iNet says is its own investigation (INFO)."
+		elif has_info glinet-investigation; then
+			say "   Found: the pipe of a remote shell that GL.iNet says was its own investigation (INFO)."
+		fi
 		restart_note
 		if vendor_cleanup; then
 			say "   ${YEL}This firmware cleans up by itself: at its first start it deletes the malware's known${N}"
@@ -3025,7 +3136,8 @@ collect() {
 	if [ "$LIVE" = 1 ]; then
 		cp "$TMP/procs" "$E/proc/all-processes.tsv" 2>/dev/null
 		cp "$TMP/sockets" "$E/net/socket-owners.tsv" 2>/dev/null
-		awk -F '\t' '($1=="IOC" || $2=="deleted-exe") && $3 ~ /^[0-9]+$/ {print $3}' "$FIND" | sort -u | while read -r pid; do
+		# and every process of the remote shell, GL.iNet's investigation or not (since 2.63)
+		{ awk -F '\t' '($1=="IOC" || $2=="deleted-exe") && $3 ~ /^[0-9]+$/ {print $3}' "$FIND"; cut -f1 "$TMP/shellpids" 2>/dev/null; } | sort -u | while read -r pid; do
 			[ -d "/proc/$pid" ] || continue
 			mkdir -p "$E/proc/$pid"
 			for f in cmdline environ status maps stat; do cat "/proc/$pid/$f" >"$E/proc/$pid/$f" 2>/dev/null; done
@@ -3370,8 +3482,15 @@ recommend() {
 		say "   - Keep the evidence: run the script with --archive and copy the archive off the device."
 	fi
 	if [ "$(count_cmd)" -gt 0 ] && [ "$(count_hard)" = 0 ] && ! has_ioc lookup-bad; then
-		say "   - A command from the attacker ran here as root. It could read every key and password on"
-		say "     the device, so the steps below apply even though nothing was installed."
+		# who sent the command is not said, see result_block
+		if has_ioc installer-trace; then
+			say "   - The malware's installer ran here as root. It could read every key and password on"
+			say "     the device, so the steps below apply even though its files are not here now."
+		else
+			say "   - A crafted command sent through GoodCloud ran here as root. Such a command can read"
+			say "     every key and password on the device, so the steps below apply even though nothing"
+			say "     was installed."
+		fi
 	fi
 	if [ "$(count_bd)" -gt 0 ]; then
 		say "   ${B}- The older backdoor: reinstall the firmware with \"keep settings\" OFF, from a file you${N}"
@@ -3473,13 +3592,15 @@ build_report() {
 	up=$(cut -d. -f1 /proc/uptime 2>/dev/null)
 	quick=false
 	grep -q "^IOC${TAB}process${TAB}[0-9]*${TAB}GL.iNet's quick check" "$FIND" && quick=true
-	# The remote shell at any level, GL.iNet's investigation (INFO) or outside it (REVIEW),
-	# since 2.63: the earliest start of its processes, the ports of its command lines and
-	# connections, the time of its pipe. It is in no list of findings and in no result code.
+	# The remote shell at any level, GL.iNet's investigation (INFO) or outside it (REVIEW
+	# remote-shell, which review_items carries), since 2.63: the earliest start of its
+	# processes, the ports of their command lines and of the connections they hold (not of
+	# another program's connection to the same network), the time of its pipe. It is in no
+	# list of findings and in no result code.
 	started=$(cut -f2 "$TMP/shellprocs" 2>/dev/null | grep '^[0-9]' | sort | head -n 1)
-	ports=$({ cut -f4 "$TMP/shellprocs"; grep -hF -- "-> $SHELL_NET" "$TMP/conns" "$TMP/conns-syn"; } 2>/dev/null |
-		grep -oE '170\.39\.226\.[0-9]+[: ][0-9]+' | sed 's/.*[: ]//' | sort -un | head -n 10 | tr '\n' ',' | sed 's/,$//')
-	ptime=$(awk -F '\t' '$3 == "/tmp/f" && ($2 == "pipe" || $2 == "glinet-investigation")' "$FIND" | sed -n 's/.*last data \([0-9-]* [0-9:]* UTC\).*/\1/p' | head -n 1)
+	ports=$({ cut -f4 "$TMP/shellprocs" | shell_addrs | cut -d' ' -f2; cat "$TMP/shellports"; } 2>/dev/null |
+		grep -E '^[0-9]{1,5}$' | sort -un | head -n 10 | tr '\n' ',' | sed 's/,$//')
+	ptime=$(awk -F '\t' '$3 == "/tmp/f" && ($2 == "remote-shell" || $2 == "glinet-investigation")' "$FIND" | sed -n 's/.*last data \([0-9-]* [0-9:]* UTC\).*/\1/p' | head -n 1)
 	# kind and what was found: a path or a name. For a process, what sort it is and its
 	# binary, never its number or its full command line.
 	list=$(awk -F '\t' '$1=="IOC" || $1=="PERSIST" {
@@ -3558,6 +3679,9 @@ build_report() {
 			p = $3; pid = ""; x = ""
 			if ($2 == "process") p = ""
 			else if ($2 == "connection") { sub(/^[0-9]*\//, "", p) }
+			# the remote shell outside what GL.iNet confirmed (since 2.63): its pipe, or the
+			# address and port of a connection; a process by its kind alone
+			else if ($2 == "remote-shell") { if (p ~ /^[0-9]+$/) p = "" }
 			else if ($2 == "new-account" || $2 == "uid0-account") { x = $4; sub(/^[^:]*: /, "", x) }
 			else if ($2 == "deleted-exe") { pid = $3; p = ""; if (match($4, /exe=.*/)) p = substr($4, RSTART + 4) }
 			else if ($2 == "backdoor-wg") { x = $4; sub(/ s after.*/, "s", x); sub(/^written /, "after=", x) }
@@ -3575,7 +3699,7 @@ build_report() {
 			# community list. Each line once by the first five columns, as before 2.61, with
 			# sort and awk alone: sort -t and -k are not in every busybox (review of 2.61)
 			rank = 50
-			if ($2 ~ /^(new-binary|modified-binary|running|deleted-exe|changed-lib|applet-replaced|replaced-link|netstat)$/) rank = 10
+			if ($2 ~ /^(new-binary|modified-binary|running|deleted-exe|changed-lib|applet-replaced|replaced-link|netstat|remote-shell)$/) rank = 10
 			else if ($2 ~ /^(tmp-file|lua-bytecode|odd-file|odd-name)$/) rank = 20
 			else if ($2 == "new" || $2 == "changed") rank = 30
 			else if ($2 == "hidden" || $2 == "overlay-hidden") rank = 40
