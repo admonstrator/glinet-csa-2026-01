@@ -4579,7 +4579,7 @@ result_link() {
 	local now k p g n up bt f rv code ext m mi i ver tb
 	# what was found before any clean-up: that is what the owner has to know about
 	now=$FIND; FIND=$TMP/findings
-	k=$(awk -F '\t' -v map="$RESULT_CODES" 'BEGIN { n = split(map, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); c[kv[1]] = kv[2] } }
+	k=$(awk -F '\t' -v map="$RESULT_CODES" -v sr="$([ -s "$TMP/shellrun" ] && echo 1)" 'BEGIN { n = split(map, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); c[kv[1]] = kv[2] } }
 		$1 == "IOC" || $1 == "PERSIST" || ($1 == "INFO" && $2 == "vendor-cleanup") {
 			x = $2
 			if (x == "process") { if ($4 ~ /^GL.iNet.s quick check/) x = "process-quick"; else x = "process-implant" }
@@ -4588,12 +4588,14 @@ result_link() {
 			seen[c[x]] = 1
 			out = out " " c[x]
 		}
-		# the remote shell, listed for review (since 2.63): a process (a pid) or a
-		# connection (address:port) still runs, or only the pipe is left
+		# the remote shell, listed for review (since 2.63): a shell still runs, or only the
+		# pipe is left. The same test as the lines under the verdict (shell_note), so the page
+		# and the device say the same: ps for a running shell outside what GL.iNet confirmed
+		# (shellrun), cs for a running process of one that matches its details
 		$1 == "REVIEW" && $3 == "/tmp/f" && ($2 == "remote-shell" || $2 == "glinet-shell") { pipe = 1; next }
-		$1 == "REVIEW" && $2 == "remote-shell" { run["ps"] = 1 }
-		$1 == "REVIEW" && $2 == "glinet-shell" { run["cs"] = 1 }
+		$1 == "REVIEW" && $2 == "glinet-shell" && $3 ~ /^[0-9]+$/ { run["cs"] = 1 }
 		END {
+			if (sr) run["ps"] = 1
 			if (pipe && !("ps" in run) && !("cs" in run)) run["pp"] = 1
 			for (x in run) if (!(x in seen)) out = out " " x
 			print out

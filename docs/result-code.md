@@ -39,11 +39,11 @@ and the same three kinds say what is left of it:
 
 | Kind | Since 2.63 |
 | --- | --- |
-| `ps` | a remote shell outside what GL.iNet confirmed still runs: a process or a connection of `REVIEW remote-shell` |
-| `cs` | a remote shell that matches GL.iNet's details still runs: a process or a connection of `REVIEW glinet-shell` |
+| `ps` | a remote shell outside what GL.iNet confirmed still runs: a process of `REVIEW remote-shell`, or a connection a shell holds (not one of another program, such as curl) |
+| `cs` | a remote shell that matches GL.iNet's details still runs: a process of `REVIEW glinet-shell` |
 | `pp` | no shell runs, but the pipe `/tmp/f` of one is left, of either kind; only without `ps` and `cs` |
 
-`ps` and `cs` can both be set. Like every kind they come from what was found before
+`ps` and `cs` can both be set; they are set exactly when the script prints its line about a running shell under the verdict. Like every kind they come from what was found before
 `--fix`, which leaves the shell alone in any case. The shell also sets the part for review,
 like any other item for review; the script's verdict is the same as without it. The page
 reads each code by its version, so codes of older versions keep their old meaning.
