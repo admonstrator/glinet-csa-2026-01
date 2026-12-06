@@ -288,7 +288,7 @@ const T = {
       cs: ['A connection to the network of 170.39.226.219', 'The device is connected to an address in 170.39.226.0/24, or is trying to connect. That is where the remote shells connect to.'],
       cm: ['A connection to a server of the malware', 'The device is connected to one of the servers the malware fetches its files and commands from.'],
       fw: ['A firewall rule the command left behind', 'The command leaves one odd rule in the firewall. The rule does no harm by itself, but it is only there when the command ran. It is gone after a restart.'],
-      cc: ['A trace that the command ran', 'When the cloud service handles such a command, it writes a small file. On your device the file is empty and dates from the attack. AstroWarp could write such a file too, but it is off here. The file survives a restart.'],
+      cc: ['A trace that the command ran', 'When the cloud service handles such a command, it writes a small file. On your device the file is empty and dates from the days of the attack. AstroWarp could write such a file too, but it is off here. The file survives a restart.'],
       it: ['The installer left its mark', 'The malware’s installer creates one particular link on the device. This one dates from the attack.'],
       bi: ['A start-up file was changed to start the backdoor', 'A file of the firmware runs at every start. It has extra lines, and they start the hidden program.'],
       bf: ['The backdoor’s files', 'The hidden loader is on the device. Its name looks like that of a normal system program.'],
@@ -299,7 +299,7 @@ const T = {
       vc: ['This firmware cleaned up at its first start', 'GL.iNet’s fixed firmware deletes known traces of the malware when it starts for the first time. So this result does not show what was on the device before the update.'],
       none: ['No known trace', 'The script looked at files, autostart entries, running programs, the firewall and open connections. It compared them with everything known about this attack and the older backdoor.'],
       rs: ['The device was restarted since November 19', 'A remote access and what it leaves in memory are gone after a restart. The script can only see what is still there.'],
-      rv: ['{n} other changes to look at', 'The script lists everything that differs from the firmware and that it cannot place. Almost always these are your own settings and installed programs. The script’s output says what each one is.'],
+      rv: ['{n} other changes to look at', 'The script lists everything that differs from the firmware and that it cannot place. Almost always these are your own settings and installed programs. The script’s output says what each one is. One kind is different: “remote-shell” is a remote shell outside what GL.iNet confirmed as its own investigation. If you see it, save the evidence first (sh gl-helper-triage.sh --archive), then restart the device, which ends the shell, and run the script again.'],
       lb: ['A file the community knows as malware', 'The script listed this file for review, and its fingerprint is on the community’s list of known malware. --fix does not remove it: it removes only the traces it knows itself. Treat the device as infected and install the firmware again without keeping settings.'],
     },
     steps: {
@@ -406,7 +406,7 @@ const T = {
       vc: ['Diese Firmware hat beim ersten Start aufgeräumt', 'GL.iNets korrigierte Firmware löscht bekannte Spuren der Malware, wenn sie zum ersten Mal startet. Das Ergebnis zeigt deshalb nicht, was vor dem Update auf dem Gerät war.'],
       none: ['Keine bekannte Spur', 'Das Skript hat Dateien, Autostart-Einträge, laufende Programme, die Firewall und offene Verbindungen geprüft. Es hat sie mit allem verglichen, was über diesen Angriff und die ältere Hintertür bekannt ist.'],
       rs: ['Das Gerät wurde seit dem 19. November neu gestartet', 'Ein Fernzugang und was er im Arbeitsspeicher hinterlässt, sind nach einem Neustart verschwunden. Das Skript sieht nur, was noch da ist.'],
-      rv: ['{n} weitere Änderungen zum Ansehen', 'Das Skript listet alles auf, was von der Firmware abweicht und was es nicht einordnen kann. Fast immer sind das deine eigenen Einstellungen und installierten Programme. Was jeder Eintrag ist, steht in der Ausgabe des Skripts.'],
+      rv: ['{n} weitere Änderungen zum Ansehen', 'Das Skript listet alles auf, was von der Firmware abweicht und was es nicht einordnen kann. Fast immer sind das deine eigenen Einstellungen und installierten Programme. Was jeder Eintrag ist, steht in der Ausgabe des Skripts. Eine Art ist anders: „remote-shell“ ist eine Remote-Shell außerhalb dessen, was GL.iNet als seine eigene Untersuchung bestätigt hat. Steht sie dort, sichere zuerst die Beweise (sh gl-helper-triage.sh --archive), starte das Gerät dann neu, was die Shell beendet, und lass das Skript noch einmal laufen.'],
       lb: ['Eine Datei, die die Community als Schadsoftware kennt', 'Das Skript hat diese Datei zum Ansehen aufgelistet, und ihr Fingerabdruck steht auf der Liste der Community mit bekannter Schadsoftware. --fix entfernt sie nicht: Es entfernt nur die Spuren, die es selbst kennt. Behandle das Gerät als infiziert und installiere die Firmware neu, ohne die Einstellungen zu behalten.'],
     },
     steps: {
@@ -512,7 +512,7 @@ const T = {
       vc: ['此固件在首次启动时已自动清理', 'GL.iNet 的修复版固件在首次启动时会删除已知的恶意软件痕迹。因此本结果无法说明更新之前设备上有什么。'],
       none: ['没有已知痕迹', '脚本把文件、开机自启动项、正在运行的程序、防火墙和网络连接，逐一与这次攻击以及更早的那个后门的全部已知特征做了比对。'],
       rs: ['设备在 11 月 19 日之后重启过', '远程访问通道以及它留在内存里的东西，重启后都会消失。脚本只能看到现在还在的东西。'],
-      rv: ['另外还列出了 {n} 处改动，供你自己查看', '脚本会把所有与固件不同、又无法归类的地方都列出来。这些几乎总是你自己的设置和安装的程序。每一项是什么，脚本的输出里有说明。'],
+      rv: ['另外还列出了 {n} 处改动，供你自己查看', '脚本会把所有与固件不同、又无法归类的地方都列出来。这些几乎总是你自己的设置和安装的程序。每一项是什么，脚本的输出里有说明。只有一类例外：“remote-shell” 表示一个不在 GL.iNet 所确认的自身调查范围内的远程 shell。如果看到它，请先保存证据（sh gl-helper-triage.sh --archive），然后重启设备（这会结束这个 shell），再运行一次脚本。'],
       lb: ['社区已知的恶意软件文件', '脚本把这个文件列为供查看的改动，而它的指纹在社区的已知恶意软件列表上。--fix 不会删除它：它只删除自己认识的痕迹。请把设备当作已被感染来处理，在不保留设置的情况下重新刷写固件。'],
     },
     steps: {
