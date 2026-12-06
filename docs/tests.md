@@ -59,5 +59,5 @@ when it moves the end of the attack's window later (a year from 2100 on): a valu
 a device can neither send the report somewhere else nor make a trace count less.
 GL.iNet's window for the remote shell (since 2.63) is taken from no variable at all: the
 tests give the shell's processes their start through the boot time in a `/proc/stat` of
-the chroot and the start tick in `/proc/<pid>/stat`, and the pipe `/tmp/f` its time with
-`touch`.
+the chroot and the start tick in `/proc/<pid>/stat`, their parent through `PPid` in
+`/proc/<pid>/status`, and the pipe `/tmp/f` its time with `touch`.

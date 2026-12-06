@@ -38,7 +38,7 @@ Part of the [gl-helper triage script](../README.md).
    `/etc/rtty_conf` is not changed: the script cannot tell what belongs there. When it names
    the attacker's server, `--fix` says so and exits 1 if that was the only finding, or 3
    after removing the others. A factory reset or reflash fixes the file.
-7. Deletes the firewall rule that a crafted command from the cloud left behind (the
+7. Deletes the firewall rule that a crafted command sent through GoodCloud left behind (the
    command that opened the user-reported remote shell began with it). Other firewall
    rules and the firewall configuration are not changed.
 8. Lets cron go on, tells each crontab directory that root's crontab changed
