@@ -429,27 +429,32 @@ one; the build number and date are in each report.
 GL.iNet said on 4 December 2026 that the connections to 170.39.226.219 from 20 November
 19:13 to 21 November 12:57 UTC, to port 5088, 30000-46005, 50000 or 50001, reverse shells
 included, were its own investigation and repair. A remote shell to 170.39.226.x within
-that is no trace. Script 2.63 and later judges each shell itself (by host, time, port and
-the loop a process belongs to) and sends no finding for any shell: one outside what
-GL.iNet confirmed is a review item of kind `remote-shell`, and the shell's times and
-ports without such an item mean GL.iNet's. Where those times or ports lie outside
-GL.iNet's all the same, or there is a start without any port, the dashboard takes the
-item for cut from the review list and shows the shell as listed for review. Scripts
-before 2.63 count every shell as a trace and name neither the host nor the single
-processes; for their reports `glinetShell()` in `dashboard.html` judges the shell by its
-times and ports alone (the earliest start of its processes and all its ports, or without
-a start the last write to its pipe; a shell with a start, a process or a connection needs
-at least one port, a pipe alone none), and the findings of a shell judged GL.iNet's leave
-the count. A report says "GL.iNet investigation, safe" or "listed for review" in its
-line, a tag and its findings. GL.iNet's is found by searching `glinet-investigation`; a
-running shell that 2.63 listed for review has the evidence "Remote shell running, listed
-for review". The ports card shows every shell, GL.iNet's too; the counts, the times and
-"Is it still going on" leave GL.iNet's out. A report has one start (the earliest of all
+that is probably GL.iNet's investigation, not proof, and no trace; since 6 December
+2026 it is never called safe. Script 2.63 and later judges each shell
+itself (by host, time, port and the loop a process belongs to), sends no finding for any
+shell and lists every shell for review: one that matches what GL.iNet confirmed as a
+review item of kind `glinet-shell`, any other as one of kind `remote-shell`. Any
+`remote-shell` item makes the shell "listed for review"; `glinet-shell` items without one
+make it probably GL.iNet's, and so do the shell's times and ports without any item.
+Where those times or ports lie outside GL.iNet's all the same, or there is a start
+without any port, the dashboard takes a `remote-shell` item for cut from the review list
+and shows the shell as listed for review. Scripts before 2.63 count every shell as a
+trace and name neither the host nor the single processes; for their reports
+`glinetShell()` in `dashboard.html` judges the shell by its times and ports alone (the
+earliest start of its processes and all its ports, or without a start the last write to
+its pipe; a shell with a start, a process or a connection needs at least one port, a pipe
+alone none), and the findings of a shell judged GL.iNet's leave the count. A report says
+"Probably GL.iNet's investigation" or "listed for review" in its line, a tag and its
+findings. Those that are probably GL.iNet's are found by searching `glinet-shell` (the old
+word `glinet-investigation` still works); a running shell that 2.63 listed as
+`remote-shell` has the evidence "Remote shell running, listed for review". The ports card
+shows every shell, GL.iNet's too; the counts, the times and "Is it still going on" leave
+out those that are probably GL.iNet's. A report has one start (the earliest of all
 its shells, GL.iNet's included) and one list of ports for all its shells, so where
 GL.iNet's shell runs next to another, both cards can show GL.iNet's start or ports with
 the other shell (see `docs/figures.md`). "Remote shell still running" counts the running
-shells outside GL.iNet's investigation, traces of older scripts and those that 2.63
-listed for review.
+shells outside what GL.iNet confirmed, traces of older scripts and those that 2.63
+listed for review as `remote-shell`.
 
 The filters, the page, an open report or finding and a card shown over the whole page
 are kept in the address, so a link shows someone else the same view. Links from before
@@ -648,10 +653,11 @@ one into and a short list to tick by hand.
   scripts before 2.63, which cannot tell GL.iNet's investigation from another shell. Alone
   they give "CHECK AGAIN": the page says what GL.iNet said and asks to update the script
   and run it again. Next to other finds those decide, and the page adds what GL.iNet said.
-  From 2.63 on a remote shell has no bit of its own: GL.iNet's is INFO and not in the
-  code, any other is REVIEW and counts among the other changes listed for review. The text
-  on those changes says what to do when one of them is `remote-shell`: save the evidence,
-  restart the device, run the script again.
+  From 2.63 on a remote shell has no bit of its own: every shell is REVIEW and counts
+  among the other changes listed for review, as `glinet-shell` (probably GL.iNet's
+  investigation, not proof) or `remote-shell` (outside what GL.iNet confirmed). The text
+  on those changes names both and says what to do for either: save the evidence, restart
+  the device, run the script again. The page calls neither safe.
 - The firewall rule and the cloud handler's state file (`fw`, `cc`) give "ATTACKED": a
   command sent through GL.iNet's cloud ran. The page does not say who sent it, because the
   trace does not show it, and it does not claim that no remote access is open: a result of
@@ -701,7 +707,7 @@ model and version are listed only when all of this holds:
 A device counts for the firmware of its first report with traces, so that checking,
 upgrading and checking again does not move a trace to the new firmware. "Traces" means
 what the dashboard counts under "With traces": the older backdoor is left out, and so is
-a remote shell of GL.iNet's investigation (the dashboard's own rule, `noGlinet()` from
+a remote shell that is probably GL.iNet's investigation (the dashboard's own rule, `noGlinet()` from
 `src/shape.js`).
 
 The list says nothing per device or per report, and no numbers. It is worked out at most
