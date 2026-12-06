@@ -6,7 +6,7 @@
 import { DASHBOARD } from './dashboard.js';
 import { RESULT } from './result.js';
 import { KNOWN_RELEASE_HASHES } from './known.js';
-import { SHAPE_SHA256 } from './shape.js';
+import { SHAPE_SHA256, noGlinet } from './shape.js';
 import { foldFigures, figuresOf, isFigureState, FIGURES_RULES } from './figures.js';
 
 const MAX_BYTES = 49152;
@@ -697,7 +697,8 @@ async function resultPage(request, env, ctx) {
 // A device counts for the firmware of its first report with traces: who checks, upgrades
 // and checks again must not move the trace to the new firmware.
 // "Traces" as the dashboard counts them: the older backdoor apart, two known false alarms
-// of early scripts out, and the cloud handler's state file as a trace also where the
+// of early scripts out, a remote shell of GL.iNet's investigation out (the dashboard's own
+// rule, from shape.js), and the cloud handler's state file as a trace also where the
 // script that sent the report did not know it yet.
 // Worked out at most every 15 minutes and kept in KV in between.
 const REPORTED_KEY = 'reported/csa-2026-01';
@@ -715,9 +716,9 @@ const NOT_TRACE = /^(applet-hijack \/usr\/sbin\/tailscaled?|(backdoor-host|backd
 const verKey = (v) => v.replace(/\d+/g, (n) => n.padStart(5, '0'));
 
 function attackTrace(r) {
-  const f = Array.isArray(r.findings) ? r.findings.filter((x) => typeof x === 'string') : [];
+  const { ioc, findings: f } = noGlinet({ ...r, ioc: Number(r.ioc) || 0, findings: Array.isArray(r.findings) ? r.findings.filter((x) => typeof x === 'string') : [], shell_ports: Array.isArray(r.shell_ports) ? r.shell_ports : [] });
   const not = f.filter((x) => NOT_TRACE.test(x) || x.startsWith('backdoor-')).length;
-  if ((Number(r.ioc) || 0) - not > 0) return true;
+  if (ioc - not > 0) return true;
   const at = Date.parse(String(r.state_file_time || '').replace(' UTC', 'Z').replace(' ', 'T'));
   return r.platform === 'openwrt' && r.astrowarp !== 'on' && (r.state_file_size == null || r.state_file_size === 0) && at >= Date.parse(ATTACK_DAY);
 }
@@ -760,14 +761,15 @@ export function reportedTable(first, fw, min = REPORTED_MIN) {
 const xj = (f) => `json_extract(report, '$.${f}')`;
 export const TRACE_SQL =
   `SELECT ${xj('device_id')} AS dev, ${xj('model')} AS model, ${xj('firmware')} AS firmware, ${xj('platform')} AS platform, ${xj('ioc')} AS ioc, ${xj('findings')} AS findings, ` +
-  `${xj('astrowarp')} AS astrowarp, ${xj('state_file_size')} AS state_file_size, ${xj('state_file_time')} AS state_file_time FROM reports ` +
+  `${xj('astrowarp')} AS astrowarp, ${xj('state_file_size')} AS state_file_size, ${xj('state_file_time')} AS state_file_time, ` +
+  `${xj('shell_started')} AS shell_started, ${xj('shell_ports')} AS shell_ports, ${xj('pipe_time')} AS pipe_time FROM reports ` +
   `WHERE received > ?1 AND received <= ?2 AND ${xj('device_id')} != '' AND (${xj('ioc')} > 0 OR ${xj('state_file_time')} != '') ORDER BY received, id`;
 
 async function refreshReported(env, ctx, have) {
   try {
     const fw = await firmwareList(env, ctx);
     if (!fw || !fw.models) throw new Error('no firmware list');
-    const rules = await sha256hex([attackTrace, firstTraces, NOT_TRACE, ATTACK_DAY, TRACE_SQL].join('\n'));
+    const rules = await sha256hex([attackTrace, firstTraces, NOT_TRACE, ATTACK_DAY, TRACE_SQL, SHAPE_SHA256].join('\n'));
     // when KV refuses, this throws: better to wait than to read all reports on every call
     const keptRaw = await env.REPORTS.get(REPORTED_DEVICES_KEY);
     let kept = null;
@@ -778,7 +780,7 @@ async function refreshReported(env, ctx, have) {
     const upto = (await env.DB.prepare('SELECT max(received) AS latest FROM reports').first('latest')) || '';
     const from = again ? '' : new Date(Date.parse(kept.upto) - REPORTED_OVERLAP).toISOString();
     const { results } = await env.DB.prepare(TRACE_SQL).bind(from, upto).all();
-    for (const r of results) { try { r.findings = JSON.parse(r.findings || '[]'); } catch { r.findings = []; } }
+    for (const r of results) for (const k of ['findings', 'shell_ports']) { try { r[k] = JSON.parse(r[k] || '[]'); } catch { r[k] = []; } }
     firstTraces(results, first);
     if (again || upto !== kept.upto) await env.REPORTS.put(REPORTED_DEVICES_KEY, JSON.stringify({ rules, upto, devices: [...first].map(([dev, d]) => [dev, d.platform, d.model, d.firmware]) }));
     const next = { checked: Date.now(), body: { advisory: 'CSA-2026-01', as_of: new Date().toISOString().slice(0, 16) + 'Z', min_devices: REPORTED_MIN, models: reportedTable(first, fw.models) } };
