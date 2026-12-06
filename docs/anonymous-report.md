@@ -17,13 +17,17 @@ The report contains:
 - the number of findings per label, and the kind and path of each `IOC` and `PERSIST`
   finding,
 - whether GL.iNet's quick check hit, and for the remote shell to `170.39.226.0/24` the
-  earliest start of its processes (`shell_started`), the remote ports of its command lines
-  and connections (`shell_ports`) and the time of its pipe `/tmp/f` (`pipe_time`). Since
-  2.63 these are filled whether the shell is GL.iNet's investigation (`INFO`) or outside
-  it (`REVIEW`), see [indicators.md](indicators.md#running-processes). The shell is no
-  longer among the `IOC` and `PERSIST` findings; a trace outside GL.iNet's window is among
-  the `REVIEW` items below. These three fields alone are no trace. Up to 2.62 they came
-  only from a shell reported as `IOC`,
+  earliest start of its processes (`shell_started`), the remote ports on their command
+  lines and of the connections those processes hold (`shell_ports`; not the port of
+  another program's connection to that network) and the time of its pipe `/tmp/f`
+  (`pipe_time`). Since 2.63 these are filled whether the shell is GL.iNet's investigation
+  (`INFO`) or outside it (`REVIEW`), see [indicators.md](indicators.md#running-processes).
+  The shell is no longer among the `IOC` and `PERSIST` findings. Every trace of it that
+  is outside GL.iNet's details is among the `REVIEW` items below, with the kind
+  `remote-shell`: a process by its kind alone, the pipe as `/tmp/f`, a connection by its
+  address and port. So in a report of 2.63 or later these three fields without such an
+  item mean GL.iNet's investigation, and are no trace. Up to 2.62 they came only from a
+  shell reported as `IOC`,
 - for the implant's own files and for replaced system tools the SHA-256, the size and two
   times: when the file was last written (mtime) and when its entry last changed on the
   device (ctime). The first can be set back with `touch`, the second cannot, so the two

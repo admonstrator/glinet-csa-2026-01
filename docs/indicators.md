@@ -172,33 +172,54 @@ device repair), and: "This confirmation applies only to the activity identified 
 details." The start of about 21:40 UTC measured above lies in that window. Since 2.63
 the script judges the shell by these details, and never reports it as `IOC`:
 
-- The shell's processes are judged as one shell: by the earliest start among them, and
-  by every address of `170.39.226.0/24` and every port on their command lines. A process
-  that names the address or `/tmp/f` belongs to the shell only when it is built like the
-  reported one: `nc`, `netcat` or `socat`, `mkfifo`, `sh -i`, or `cat /tmp/f`. When the
-  earliest start lies in GL.iNet's window (the minute 12:57 counts in full) and every
-  address is `170.39.226.219` with a port of its list, each process is
-  `INFO glinet-investigation`, "GL.iNet investigation, safe", with its start. A command
-  line without a port does not count against it. Such a shell still tries to reach the
-  address until a restart ends it. Otherwise each process is `REVIEW` and says why: a
-  start before or after the window, a start that cannot be read or a clock that was not
-  set, another port, another address of the network. An owner's `tcpdump` or `grep` for
-  the address is `REVIEW` as before and is not stopped (since 2.53, [#7](https://github.com/admonstrator/glinet-csa-2026-01/issues/7)).
+- A process that names the address or `/tmp/f` belongs to the shell only when it is
+  built like the reported one: `nc`, `netcat` or `socat`, `mkfifo`, `sh -i`, or
+  `cat /tmp/f`. An owner's `tcpdump` or `grep` for the address is `REVIEW` as before and
+  is not stopped (since 2.53, [#7](https://github.com/admonstrator/glinet-csa-2026-01/issues/7)).
+- Each such process is judged by its own start, or as part of the loop that started it:
+  a process whose parent, or a parent of that, is another process of the shell is judged
+  with that one (the parent comes from `PPid` in `/proc/<pid>/status`). So the loop's
+  `cat /tmp/f`, its `/bin/sh -i` and an `nc` that the loop starts again later belong to
+  the loop, and so does a tool of remote shells running under it (it is not listed again
+  as such a tool). A process that started later and runs under no such loop is judged on
+  its own, also when GL.iNet's loop runs next to it.
+- On each process's own command line, every address of `170.39.226.0/24` must be
+  `170.39.226.219` with a port of GL.iNet's list that can be read. An address without a
+  port, as in `wget http://170.39.226.219/x.sh` or `telnet 170.39.226.219`, does not
+  match. A command line without such an address (`cat /tmp/f`, `/bin/sh -i`) does not
+  count against it. One that also names a server of the malware never matches, and is
+  judged for that server as well (see above).
+- A process that matches all of this, with a start in GL.iNet's window (the minute 12:57
+  counts in full) or under a loop that does, is `INFO glinet-investigation`, "GL.iNet
+  investigation, safe", with its start. Such a shell still runs, and the processes that
+  name the address keep trying to reach it, until a restart ends it. Every other process
+  of the shell is `REVIEW remote-shell` and says why: a start before or after the window,
+  a start that cannot be read or a clock that was not set, another port, a port that
+  cannot be read, another address of the network, or a loop above it that is outside
+  GL.iNet's details. What the processes run is checked like any other program: a replaced
+  applet, a deleted program, one from a RAM disk or one that is not in the base image is
+  listed as well.
 - A connection to `170.39.226.0/24`, open or attempted, follows the process that holds
-  it: `INFO glinet-investigation` when that is GL.iNet's shell and the connection goes to
-  `170.39.226.219` on a port of the list, `REVIEW` otherwise.
+  it, or the shell that process runs under: `INFO glinet-investigation` when that is
+  GL.iNet's shell and the connection goes to `170.39.226.219` on a port of the list,
+  `REVIEW remote-shell` otherwise, with the address and port.
 - The pipe `/tmp/f` stays after the shell was stopped and only goes away at a restart,
   so it shows that a shell ran since the last boot. Its time is when data last went
-  through it. It is `INFO glinet-investigation` when that time lies in GL.iNet's window,
-  or when a running shell of GL.iNet's uses it (the loop makes the pipe anew, so its time
-  can be recent), and `REVIEW` otherwise.
+  through it. It goes with the shell that uses it now (by its command line or an open
+  file): `REVIEW remote-shell` when a shell outside GL.iNet's details uses it,
+  `INFO glinet-investigation` when GL.iNet's shell does (the loop makes the pipe anew, so
+  its time can be recent). With no shell that uses it, it is `INFO glinet-investigation`
+  when its time lies in GL.iNet's window and `REVIEW remote-shell` otherwise.
 
 None of these counts for a verdict. `--fix` ends and removes none of them, and none is in
 the report's list of findings or in the result code. A device with GL.iNet's shell and
 nothing else gets the clean verdict, with a line under it that GL.iNet says the shell
-was its own. The report still carries the shell's earliest start, its ports and the
-time of its pipe, at either level (`shell_started`, `shell_ports`, `pipe_time`, see
-[anonymous-report.md](anonymous-report.md)). No option moves the window or the ports.
+(or, when no shell runs any more, its pipe) was its own. A trace outside GL.iNet's
+details is among the report's items for review, as `remote-shell`. The report still
+carries the shell's earliest start, its ports and the time of its pipe, at either level
+(`shell_started`, `shell_ports`, `pipe_time`, see [anonymous-report.md](anonymous-report.md)).
+The evidence archive keeps `/proc/<pid>` of every process of the shell. No option moves
+the window or the ports.
 
 `/etc/mp_ip_mapping_info` is the state file that the cloud handler writes at the end of
 each run. The attack's message leaves it empty, and the file stays after a restart while
@@ -212,7 +233,7 @@ recognizes that and reports `REVIEW` too ([#19](https://github.com/admonstrator/
 Since 2.55 this holds on firmware without the fix as well: there the module writes the
 file when AstroWarp is switched on, and switched off again before the check, such a file
 looked like the attack ([#25](https://github.com/admonstrator/glinet-csa-2026-01/issues/25)).
-A command from the cloud within the same two minutes would look the same.
+A command sent through GoodCloud within the same two minutes would look the same.
 
 Where the file's filesystem is mounted `noatime`, as the overlay is on the routers
 surveyed, the report also gives the handler's first and last call (since 2.35, in the
@@ -234,7 +255,8 @@ remove for it and leaves the file in place.
 
 The same post adds two wider checks, which the script runs as well and reports as
 `REVIEW`: processes that look like `nc`, `netcat`, `socat`, `/bin/sh -i` or `mkfifo`, and
-established connections held by a shell or by such a tool. The post uses `netstat -tnp`
+established connections held by a shell or by such a tool. Such a process that runs under
+the remote shell is listed with the shell instead (see above). The post uses `netstat -tnp`
 for the connections. The script reads the kernel's lists in `/proc/net/tcp` and `/proc/net/tcp6` instead,
 because the implant is known to replace `netstat`.
 
@@ -358,9 +380,12 @@ with exit 3.
 From the running rules the report prints the ones that redirect traffic (`DNAT`,
 `REDIRECT` and the chain `SDWAN_IP_MAPPING`). The complete rule set (`iptables-save`,
 `nft list ruleset`) goes into the evidence archive. A rule in `SDWAN_IP_MAPPING` that
-redirects `127.0.0.1` to `127.0.0.1` is what a crafted command from the cloud leaves
-behind: the command that opened the user-reported remote shell began with it. The script
-reports it as `IOC` and `--fix` deletes it.
+redirects `127.0.0.1` to `127.0.0.1` is what a crafted command sent through GoodCloud
+leaves behind: the command that opened the user-reported remote shell began with it. The
+script reports it as `IOC` and `--fix` deletes it. Its text, the legend under "Result"
+and the next steps do not say who sent the command (since 2.63): the command that opened
+the remote shell came through the same handler, and GL.iNet says that shell was its own
+investigation where it matches the details above.
 
 The process and rule checks show what is running **right now**. `/tmp` is RAM: after a restart these
 traces are gone, and a clean result does not show that a device was never compromised.

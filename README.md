@@ -118,7 +118,7 @@ traces it leaves on purpose, `cloud-command` and `installer-trace`, may still be
 |---|---|
 | `IOC` | A known indicator. `--fix` removes it. |
 | `PERSIST` | A changed `rc.local` or root crontab. `--fix` resets it only when the malware itself was found. |
-| `REVIEW` | An unusual change. Reported, never modified. |
+| `REVIEW` | An unusual change. Reported, never modified. `remote-shell`: a trace of the remote shell outside what GL.iNet says was its investigation. |
 | `INFO` | Context, for example files installed by a package. `glinet-investigation`: the remote shell GL.iNet says was its own investigation, safe. |
 
 ---
@@ -196,7 +196,7 @@ This is community work, not one person's.
   [advisory page](https://gl-i.net/security/csa-2026-01/)
 - [RemoteToHome Consulting](https://remotetohome.io) – The [analysis of the remote shell](https://github.com/RemoteToHome-io/gl-security-incident-2026/blob/main/docs/router-reverse-shell.md)
   and its cause in the GoodCloud client, the [KVM firmware findings](https://github.com/RemoteToHome-io/gl-security-incident-2026/blob/main/docs/kvm-firmware.md),
-  the [recovery steps](https://github.com/RemoteToHome-io/gl-security-incident-2026#if-you-find-something), the look at the attacker's address,
+  the [recovery steps](https://github.com/RemoteToHome-io/gl-security-incident-2026#if-you-find-something), the look at the remote shell's address,
   and [how to read the real firmware build](https://remotetohome.io/blog/glinet-router-firmware-versions/),
   which the report uses. Their [findings list](https://github.com/RemoteToHome-io/gl-security-incident-2026/blob/main/docs/findings.md) says for
   every item how it was checked.
