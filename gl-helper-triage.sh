@@ -2856,8 +2856,10 @@ shell_conn() { # " attempt, not answered," or nothing, line, state (01 or 02)
 	if [ -z "$why" ]; then
 		add REVIEW glinet-shell "$r" "$GLI_PROB connection$1 of a remote shell: $line. $GLI_FITS"
 	else
-		# a shell that still runs and holds it: the line under the verdict says so
-		[ -n "$q" ] && echo "$o" >>"$TMP/shellrun"
+		# a shell that still runs and holds it: the line under the verdict says so. So does a
+		# connection to the shell's address whose holder cannot be seen: most likely an nc the
+		# loop started again during the run, so it is not left without a line (review of 2.63)
+		{ [ -n "$q" ] || { [ "$o" = "?" ] && [ "$h" = "$SHELL_IP" ]; }; } && echo "$o" >>"$TMP/shellrun"
 		add REVIEW remote-shell "$r" "connection$1 outside what GL.iNet confirmed: $why. $GLI_SAYS: $line"
 	fi
 }
@@ -3145,9 +3147,10 @@ report_body() {
 # of advice.
 # Under the verdict: a remote shell that still runs, or only its pipe, of either kind:
 # outside what GL.iNet confirmed (REVIEW remote-shell), and probably GL.iNet's
-# investigation (REVIEW glinet-shell; Aaron, 6 December 2026). Their level, the verdict
-# and the result code stay as they are; this only makes sure that they do not drown among
-# the other items for review. Where both kinds were found, both are said.
+# investigation (REVIEW glinet-shell; Aaron, 6 December 2026). Their level and the verdict
+# stay as they are; this only makes sure that they do not drown among the other items for
+# review. The result code says the same with ps, cs and pp (see result_link). Where both
+# kinds were found, both are said.
 shell_note() {
 	if [ -s "$TMP/shellrun" ]; then
 		say "   ${YEL}Found: a remote shell outside what GL.iNet confirmed, still running (REVIEW remote-shell).${N}"
@@ -4579,7 +4582,7 @@ result_link() {
 	local now k p g n up bt f rv code ext m mi i ver tb
 	# what was found before any clean-up: that is what the owner has to know about
 	now=$FIND; FIND=$TMP/findings
-	k=$(awk -F '\t' -v map="$RESULT_CODES" -v sr="$([ -s "$TMP/shellrun" ] && echo 1)" 'BEGIN { n = split(map, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); c[kv[1]] = kv[2] } }
+	k=$(awk -F '\t' -v map="$RESULT_CODES" -v sr="$([ -s "$TMP/shellrun.first" ] && echo 1)" 'BEGIN { n = split(map, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); c[kv[1]] = kv[2] } }
 		$1 == "IOC" || $1 == "PERSIST" || ($1 == "INFO" && $2 == "vendor-cleanup") {
 			x = $2
 			if (x == "process") { if ($4 ~ /^GL.iNet.s quick check/) x = "process-quick"; else x = "process-implant" }
@@ -4835,6 +4838,9 @@ if [ "$MODE" = update ]; then do_update; exit $?; fi
 if [ "$MODE" = changes ]; then list_changes; exit $?; fi
 report_head
 detect "$TMP/findings"
+# which shell still ran before any cleanup: the result code takes it from here, like all its
+# kinds (a later check after --fix fills shellrun anew)
+cp "$TMP/shellrun" "$TMP/shellrun.first" 2>/dev/null
 [ "$LIVE" = 1 ] && build_report
 case $MODE in
 check)

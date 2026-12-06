@@ -204,7 +204,7 @@ const NAMES = {
   // not a kind in the code: the field for review says it (2)
   lb: 'IOC  lookup-bad',
   // not kinds in the code either: ps, cs and pp as scripts from 2.63 on mean them (LIVE)
-  so: 'REVIEW  remote-shell', sg: 'REVIEW  glinet-shell', sp: 'REVIEW  glinet-shell or remote-shell  /tmp/f',
+  so: 'REVIEW  remote-shell', sg: 'REVIEW  glinet-shell', sp: 'REVIEW  glinet-shell | remote-shell  /tmp/f',
 };
 // SHELL: a remote shell and what it leaves. Before 2.63 the script put a shell to
 // 170.39.226.219 into the code as a trace (IOC), and it cannot tell GL.iNet's investigation
@@ -262,7 +262,7 @@ const T = {
     pickTitle: 'Explain a result of the script', pickLead: 'The community script prints a short code with every result, at the end of an address. This page explains it in plain words. Type the code, or tick below what you found yourself, for example with GL.iNet’s manual check.',
     pickDev: 'Which device?', pickGc: 'Is GoodCloud switched on?', pickWhat: 'What did you find?', pickGo: 'Explain this',
     pickItems: { pq: 'A running process “crond -i /tmp/.log”', cs: 'A connection to 170.39.226.219', pp: 'A file /tmp/f', mk: 'Files in /etc/glinet/.cache or /etc/config/.gl', bi: 'Lines with “monitord” or “ulogd” in /etc/init.d/urandom_seed' },
-    pickCode: 'Type the code from the script’s output: the characters after the # at the end of the address', pickBad: 'That is not a valid code. Please check it against the script’s output, character by character.', pickOr: 'No code? Tick what you saw', rvSome: 'Other changes to look at',
+    pickCode: 'Type the code from the script’s output: the characters after the # at the end of the address', pickBad: 'That is not a valid code. Please check it against the script’s output, character by character.', pickOr: 'No code? Tick what you saw', rvSome: 'Other changes to look at', rvShell: 'Changes listed for review (the remote shell above is one of them)',
     pickNone: 'Tick nothing if you found none of these.', pickRun: 'Better: run the script. It checks far more than this list.',
     results: {
       c: ['NOTHING FOUND', 'Nothing known was found on this {dev}', 'The script found none of the traces it knows. That is good news, but not proof: it can only find what is known so far.',
@@ -381,7 +381,7 @@ const T = {
     pickTitle: 'Ein Ergebnis des Skripts erklären', pickLead: 'Das Community-Skript gibt zu jedem Ergebnis einen kurzen Code aus. Er steht am Ende einer Adresse. Diese Seite erklärt ihn in einfachen Worten. Gib den Code ein oder kreuze unten an, was du selbst gefunden hast, zum Beispiel mit der Handprüfung von GL.iNet.',
     pickDev: 'Welches Gerät?', pickGc: 'Ist GoodCloud eingeschaltet?', pickWhat: 'Was hast du gefunden?', pickGo: 'Erklären',
     pickItems: { pq: 'Ein laufender Prozess „crond -i /tmp/.log“', cs: 'Eine Verbindung zu 170.39.226.219', pp: 'Eine Datei /tmp/f', mk: 'Dateien in /etc/glinet/.cache oder /etc/config/.gl', bi: 'Zeilen mit „monitord“ oder „ulogd“ in /etc/init.d/urandom_seed' },
-    pickCode: 'Gib den Code aus der Ausgabe des Skripts ein: die Zeichen nach dem # am Ende der Adresse', pickBad: 'Das ist kein gültiger Code. Bitte vergleiche ihn Zeichen für Zeichen mit der Ausgabe des Skripts.', pickOr: 'Kein Code? Kreuze an, was du gesehen hast', rvSome: 'Weitere Änderungen zum Ansehen',
+    pickCode: 'Gib den Code aus der Ausgabe des Skripts ein: die Zeichen nach dem # am Ende der Adresse', pickBad: 'Das ist kein gültiger Code. Bitte vergleiche ihn Zeichen für Zeichen mit der Ausgabe des Skripts.', pickOr: 'Kein Code? Kreuze an, was du gesehen hast', rvSome: 'Weitere Änderungen zum Ansehen', rvShell: 'Änderungen zum Ansehen (die Remote-Shell oben ist eine davon)',
     pickNone: 'Kreuze nichts an, wenn du nichts davon gefunden hast.', pickRun: 'Besser: Lass das Skript laufen. Es prüft weit mehr als diese Liste.',
     results: {
       c: ['NICHTS GEFUNDEN', 'Auf diesem {dev} wurde nichts Bekanntes gefunden', 'Das Skript hat keine der Spuren gefunden, die es kennt. Das ist eine gute Nachricht, aber kein Beweis: Es findet nur, was bisher bekannt ist.',
@@ -396,9 +396,9 @@ const T = {
         ['Die Aussage von GL.iNet gilt nur für Verbindungen in dieser Zeit und zu den Ports, die GL.iNet nennt: 5088, 30000–46005, 50000 und 50001. Ab Version 2.63 prüft das Skript beides und listet jede solche Shell zum Ansehen auf: eine, die passt, als „glinet-shell“ (vermutlich GL.iNets Untersuchung), jede andere als „remote-shell“.', 'Bis die aktuelle Version geprüft hat, sagt dieses Ergebnis weder, dass {nom} angegriffen wurde, noch, dass {nom} sauber ist. Listet sie eine Shell zum Ansehen auf oder findet sie etwas anderes, folge dem, was sie dann sagt.'],
         'GL.iNet sagt, dass die Remote-Shells zu dieser Adresse vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, seine eigene Untersuchung und Reparatur waren. Ob das, was du gefunden hast, in diese Zeit fällt, kann das Community-Skript ab Version 2.63 sagen. Lass es laufen.'],
       ro: ['REMOTE-SHELL LÄUFT', 'Auf diesem {dev} läuft eine Remote-Shell außerhalb dessen, was GL.iNet bestätigt hat', 'Das Skript hat keine der bekannten Spuren gefunden. Auf dem {dev} läuft aber eine Remote-Shell, außerhalb dessen, was GL.iNet als seine eigene Untersuchung bestätigt hat. Sichere zuerst die Beweise und starte {acc} dann neu: Das beendet die Shell.',
-        ['Eine Remote-Shell nimmt Befehle vom anderen Ende einer Verbindung an und führt sie mit vollen Rechten aus. Wer am anderen Ende sitzt, sieht das Skript nicht. Es listet diese Shell als „remote-shell“ zum Ansehen auf, weil ihre Startzeit, ihr Ziel oder was sie sonst tut außerhalb dessen liegt, was GL.iNet bestätigt hat. Was davon, steht in seiner Ausgabe.', 'Als seine eigene Untersuchung hat GL.iNet nur die Verbindungen zu 170.39.226.219 vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, zu Port 5088, 30000–46005, 50000 oder 50001 bestätigt. Ist die Shell nach dem Neustart wieder da, startet sie etwas auf dem {dev}.']],
+        ['Eine Remote-Shell nimmt Befehle vom anderen Ende einer Verbindung an und führt sie mit vollen Rechten aus. Wer am anderen Ende sitzt, sieht das Skript nicht. Es listet diese Shell als „remote-shell“ zum Ansehen auf, weil ihre Startzeit, ihr Ziel oder was sie sonst tut außerhalb dessen liegt, was GL.iNet bestätigt hat. Was davon, steht in seiner Ausgabe.', 'Als seine eigene Untersuchung hat GL.iNet nur die Verbindungen zu 170.39.226.219 vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, zu Port 5088, 30000–46005, 50000 oder 50001 bestätigt. Ist die Shell nach dem Neustart wieder da, wird sie von etwas auf dem {dev} gestartet.']],
       rg: ['REMOTE-SHELL LÄUFT', 'Auf diesem {dev} läuft eine Remote-Shell: vermutlich GL.iNets Untersuchung, kein Beweis', 'Sie passt zu dem, was GL.iNet als seine eigene Untersuchung bestätigt hat, aber wer am anderen Ende sitzt, sieht das Skript nicht. Keine der bekannten Spuren hat es gefunden. Sichere zuerst die Beweise und starte {acc} dann neu: Das beendet die Shell.',
-        ['GL.iNet sagt, dass die Remote-Shells zu 170.39.226.219 vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, zu Port 5088, 30000–46005, 50000 oder 50001, seine eigene Untersuchung und Reparatur waren. Diese Shell passt dazu. Deshalb listet das Skript sie als „glinet-shell“ zum Ansehen auf: vermutlich GL.iNets Untersuchung.', 'Ein Beweis ist das nicht. Eine Remote-Shell nimmt Befehle vom anderen Ende an und führt sie mit vollen Rechten aus, wer auch immer dort sitzt. Ein Neustart beendet sie. Ist sie danach wieder da, startet sie etwas auf dem {dev}.']],
+        ['GL.iNet sagt, dass die Remote-Shells zu 170.39.226.219 vom 20. November, 19:13 Uhr, bis zum 21. November, 12:57 Uhr UTC, zu Port 5088, 30000–46005, 50000 oder 50001, seine eigene Untersuchung und Reparatur waren. Diese Shell passt dazu. Deshalb listet das Skript sie als „glinet-shell“ zum Ansehen auf: vermutlich GL.iNets Untersuchung.', 'Ein Beweis ist das nicht. Eine Remote-Shell nimmt Befehle vom anderen Ende an und führt sie mit vollen Rechten aus, wer auch immer dort sitzt. Ein Neustart beendet sie. Ist sie danach wieder da, wird sie von etwas auf dem {dev} gestartet.']],
       m: ['INFIZIERT', 'Die gl-helper-Schadsoftware ist auf diesem {dev}', 'Das Skript hat die Schadsoftware aus dem Sicherheitshinweis von GL.iNet gefunden. Sie startet nach jedem Neustart wieder und gibt dem Angreifer volle Kontrolle über {acc}.',
         ['Die Schadsoftware kam über den Cloud-Dienst von GL.iNet auf das Gerät. Sie hält sich selbst am Laufen, versteckt ihre Verbindungen und holt sich Befehle von den Servern des Angreifers.', 'Alles, was auf dem {dev} gespeichert ist, gilt als gelesen, und alles, was damit verbunden ist, war erreichbar.']],
       b: ['INFIZIERT', 'Auf diesem {dev} ist eine ältere Hintertür', 'Das ist nicht der Angriff vom 20. November. Forennutzer haben dieses versteckte Programm gefunden, als sie nach Spuren des Angriffs suchten. Es kann seit Monaten auf dem {dev} sein.',
@@ -435,7 +435,7 @@ const T = {
       rv: ['{n} weitere Änderungen zum Ansehen', 'Das Skript listet alles auf, was von der Firmware abweicht und was es nicht einordnen kann. Fast immer sind das deine eigenen Einstellungen und installierten Programme. Was jeder Eintrag ist, steht in der Ausgabe des Skripts. Zwei Arten sind anders, beide eine Remote-Shell: „glinet-shell“ ist vermutlich GL.iNets Untersuchung, in den Zeiten und an den Ports, die GL.iNet als seine eigene bestätigt hat, aber das ist kein Beweis; „remote-shell“ liegt außerhalb dessen, was GL.iNet bestätigt hat. Steht eine davon dort, sichere zuerst die Beweise (sh gl-helper-triage.sh --archive), starte das Gerät dann neu, was eine laufende Shell beendet, und lass das Skript noch einmal laufen.'],
       lb: ['Eine Datei, die die Community als Schadsoftware kennt', 'Das Skript hat diese Datei zum Ansehen aufgelistet, und ihr Fingerabdruck steht auf der Liste der Community mit bekannter Schadsoftware. --fix entfernt sie nicht: Es entfernt nur die Spuren, die es selbst kennt. Behandle das Gerät als infiziert und installiere die Firmware neu, ohne die Einstellungen zu behalten.'],
       so: ['Eine Remote-Shell außerhalb dessen, was GL.iNet bestätigt hat, läuft gerade', 'Ein Programm auf dem Gerät nimmt Befehle vom anderen Ende einer Verbindung an und führt sie aus. Das Skript listet es als „remote-shell“ zum Ansehen auf: Wann es startete, wohin es sich verbindet oder was es sonst tut, liegt außerhalb dessen, was GL.iNet als seine eigene Untersuchung bestätigt hat. Was davon, steht in der Ausgabe des Skripts. Ein Neustart beendet es.'],
-      sg: ['Eine Remote-Shell läuft gerade, vermutlich GL.iNets Untersuchung', 'Sie ist mit 170.39.226.219 verbunden, und ihre Startzeit und ihr Port passen zu dem, was GL.iNet als seine eigene Untersuchung bestätigt hat. Das Skript listet sie als „glinet-shell“ zum Ansehen auf. Ein Beweis ist das nicht: Wer am anderen Ende sitzt, sieht das Skript nicht. Ein Neustart beendet sie.'],
+      sg: ['Eine Remote-Shell läuft gerade, vermutlich GL.iNets Untersuchung', 'Sie geht an 170.39.226.219, und ihre Startzeit und ihr Port passen zu dem, was GL.iNet als seine eigene Untersuchung bestätigt hat. Das Skript listet sie als „glinet-shell“ zum Ansehen auf. Ein Beweis ist das nicht: Wer am anderen Ende sitzt, sieht das Skript nicht. Ein Neustart beendet sie.'],
       sp: ['Die Hilfsdatei einer Remote-Shell ist übrig, keine Shell läuft', 'Eine Remote-Shell hinterlässt eine kleine Hilfsdatei, /tmp/f, im Arbeitsspeicher. Sie ist da, aber gerade läuft keine solche Shell. Das Skript listet sie zum Ansehen auf, als „glinet-shell“ oder „remote-shell“. Ein Neustart entfernt sie.'],
     },
     steps: {
@@ -458,7 +458,7 @@ const T = {
       rerun: ['Das Skript aktualisieren und noch einmal laufen lassen', 'Die aktuelle Version prüft, ob eine Shell zu dem passt, was GL.iNet als seine Untersuchung bestätigt hat: wann sie startete und zu welchen Ports sie geht. Gib diese zwei Befehle nacheinander auf dem Gerät ein.'],
       runit: ['Das Community-Skript laufen lassen', 'Ab Version 2.63 prüft es, ob eine Shell zu dem passt, was GL.iNet als seine Untersuchung bestätigt hat: wann sie startete und zu welchen Ports sie geht. Lade es herunter und lass es auf dem Gerät laufen.'],
       restart: ['Dann das Gerät neu starten', 'Erst wenn die Beweise vom Gerät kopiert sind. Starte es über seine Weboberfläche neu oder zieh kurz den Stecker. Das beendet die Remote-Shell.'],
-      recheck: ['Das Skript nach dem Neustart noch einmal laufen lassen', 'Ist die Remote-Shell wieder da, startet sie etwas auf dem Gerät. Dann installiere die Firmware neu, ohne die Einstellungen zu behalten, aus einer Datei, die du selbst heruntergeladen hast, und spiele keine Sicherung von diesem Gerät ein.', 'sh gl-helper-triage.sh'],
+      recheck: ['Das Skript nach dem Neustart noch einmal laufen lassen', 'Ist die Remote-Shell wieder da, wird sie von etwas auf dem Gerät gestartet. Dann installiere die Firmware neu, ohne die Einstellungen zu behalten, aus einer Datei, die du selbst heruntergeladen hast, und spiele keine Sicherung von diesem Gerät ein.', 'sh gl-helper-triage.sh'],
       sure: ['War GoodCloud während des Angriffs an, erwäge trotzdem eine Neuinstallation', 'Das Skript hat nichts gefunden. Nach einem Neustart lässt sich aber nichts ausschließen. Sicher bist du mit einer Neuinstallation ohne die Einstellungen und neuen Passwörtern.'],
     },
   },
@@ -499,7 +499,7 @@ const T = {
     pickTitle: '解释脚本的检查结果', pickLead: '社区脚本每次给出结果时都会附带一个简短的代码，位于地址的末尾。本页面用通俗的语言解释它。请输入代码，或者在下面勾选你自己发现的情况，例如按照 GL.iNet 的手动检查方法查到的内容。',
     pickDev: '是哪种设备？', pickGc: 'GoodCloud 是否开启？', pickWhat: '你发现了什么？', pickGo: '解释这个结果',
     pickItems: { pq: '有一个 “crond -i /tmp/.log” 进程在运行', cs: '有一条连到 170.39.226.219 的连接', pp: '存在文件 /tmp/f', mk: '/etc/glinet/.cache 或 /etc/config/.gl 里有文件', bi: '/etc/init.d/urandom_seed 里有包含 “monitord” 或 “ulogd” 的行' },
-    pickCode: '请输入脚本输出中的代码：地址末尾 # 后面的字符', pickBad: '这不是有效的代码。请对照脚本输出逐个字符检查。', pickOr: '没有代码？请勾选你看到的情况', rvSome: '另外还列出了一些改动，供你自己查看',
+    pickCode: '请输入脚本输出中的代码：地址末尾 # 后面的字符', pickBad: '这不是有效的代码。请对照脚本输出逐个字符检查。', pickOr: '没有代码？请勾选你看到的情况', rvSome: '另外还列出了一些改动，供你自己查看', rvShell: '列出供你查看的改动（上面的远程 shell 也是其中之一）',
     pickNone: '如果以上情况都没有，就什么都不要勾选。', pickRun: '更好的办法是运行脚本，它检查的内容远比这个列表多。',
     results: {
       c: ['未发现痕迹', '这台{dev}上没有发现已知痕迹', '脚本没有发现它所认识的任何痕迹。这是好消息，但不是证明：它只能发现目前已知的东西。',
@@ -553,7 +553,7 @@ const T = {
       rv: ['另外还列出了 {n} 处改动，供你自己查看', '脚本会把所有与固件不同、又无法归类的地方都列出来。这些几乎总是你自己的设置和安装的程序。每一项是什么，脚本的输出里有说明。有两类例外，都是远程 shell：“glinet-shell” 可能是 GL.iNet 自己的调查，落在 GL.iNet 所确认的时间和端口范围内，但这不是证据；“remote-shell” 不在 GL.iNet 所确认的范围内。如果看到其中任何一类，请先保存证据（sh gl-helper-triage.sh --archive），然后重启设备（这会结束正在运行的 shell），再运行一次脚本。'],
       lb: ['社区已知的恶意软件文件', '脚本把这个文件列为供查看的改动，而它的指纹在社区的已知恶意软件列表上。--fix 不会删除它：它只删除自己认识的痕迹。请把设备当作已被感染来处理，在不保留设置的情况下重新刷写固件。'],
       so: ['一个不在 GL.iNet 所确认范围内的远程 shell 正在运行', '设备上有一个程序接收连接另一端发来的命令并执行。脚本把它标为 “remote-shell” 列出来供你查看：它的启动时间、连接目标或其他行为不在 GL.iNet 所确认的自身调查范围内。具体是哪一点，脚本的输出里有说明。重启会结束它。'],
-      sg: ['一个远程 shell 正在运行，可能是 GL.iNet 自己的调查', '它连着 170.39.226.219，启动时间和端口都符合 GL.iNet 所确认的自身调查范围。脚本把它标为 “glinet-shell” 列出来供你查看。这不是证据：脚本看不到另一端是谁。重启会结束它。'],
+      sg: ['一个远程 shell 正在运行，可能是 GL.iNet 自己的调查', '它的目标是 170.39.226.219，启动时间和端口都符合 GL.iNet 所确认的自身调查范围。脚本把它标为 “glinet-shell” 列出来供你查看。这不是证据：脚本看不到另一端是谁。重启会结束它。'],
       sp: ['远程 shell 的辅助文件还在，但没有 shell 在运行', '远程 shell 会在内存里留下一个小的辅助文件 /tmp/f。这个文件还在，但现在没有这样的 shell 在运行。脚本把它列出来供你查看，标为 “glinet-shell” 或 “remote-shell”。重启会清除它。'],
     },
     steps: {
@@ -780,7 +780,7 @@ function render() {
   for (const k of list) {
     const d = t.kinds[k], ty = typeOf(k), row = el('div', null, 'row'), side = el('div', null, 'side'), main = el('div');
     side.append(el('b', t.types[ty][0], 'tag ' + ty), el('small', t.types[ty][1]));
-    main.append(el('h3', k === 'rv' && c.rv < 0 ? t.rvSome : fill(d[0], { n: c.rv })), el('p', d[1]));
+    main.append(el('h3', k === 'rv' && c.rv < 0 ? (list.some((x) => x === 'so' || x === 'sg' || x === 'sp') ? t.rvShell : t.rvSome) : fill(d[0], { n: c.rv })), el('p', d[1]));
     if (c.v !== 'hand') { const as = el('p', t.as + ' ', 'as'); as.append(el('code', NAMES[k])); main.append(as); }
     row.append(side, main); found.append(row);
   }

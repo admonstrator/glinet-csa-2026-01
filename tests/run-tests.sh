@@ -1701,6 +1701,7 @@ if [ -n "$BB" ] && file -L "$BB" | grep -q 'statically linked'; then
 	rm -r "$L/proc/5110"
 	live --no-report >"$L/glis2.txt"; rc=$?
 	expect "an attempt that no process holds stays REVIEW remote-shell" '[ $rc = 0 ] && grep -A1 "REVIEW  *remote-shell  *170.39.226.219:5088" "$L/glis2.txt" | grep -q "the process that holds it is not known.*  ?$"'
+	expect "a connection to the shell's address whose holder cannot be seen counts as a running shell: the line under the verdict and ps in the result code" 'grep -q "Found: a remote shell outside what GL.iNet confirmed, still running (REVIEW remote-shell)." "$L/glis2.txt" && [ "$(shellkinds "$L/glis2.txt" csa.gl-i.net)" = ps.cs ]'
 	gp 5102 nc 'nc\000170.39.226.219\0005088\0' '2026-12-01 08:00:00 UTC' 5101; ln -s 'socket:[777]' "$L/proc/5102/fd/3"; echo "$C777" | tcp
 	# the same nc on its own, next to GL.iNet's loop: judged by its own start
 	gp 5201 nc 'nc\000170.39.226.219\0005088\0' '2026-11-25 10:00:00 UTC'

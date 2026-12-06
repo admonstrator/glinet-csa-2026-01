@@ -39,14 +39,17 @@ and the same three kinds say what is left of it:
 
 | Kind | Since 2.63 |
 | --- | --- |
-| `ps` | a remote shell outside what GL.iNet confirmed still runs: a process of `REVIEW remote-shell`, or a connection a shell holds (not one of another program, such as curl) |
+| `ps` | a remote shell outside what GL.iNet confirmed still runs: a process of `REVIEW remote-shell`, a connection a shell holds, or one to `170.39.226.219` whose holder cannot be seen (not one of another program, such as curl) |
 | `cs` | a remote shell that matches GL.iNet's details still runs: a process of `REVIEW glinet-shell` |
 | `pp` | no shell runs, but the pipe `/tmp/f` of one is left, of either kind; only without `ps` and `cs` |
 
-`ps` and `cs` can both be set; they are set exactly when the script prints its line about a running shell under the verdict. Like every kind they come from what was found before
-`--fix`, which leaves the shell alone in any case. The shell also sets the part for review,
-like any other item for review; the script's verdict is the same as without it. The page
-reads each code by its version, so codes of older versions keep their old meaning.
+`ps` and `cs` can both be set. They follow the same test as the line about a running
+shell under the verdict (a process of the shell, a connection a shell holds, or one to
+`170.39.226.219` whose holder cannot be seen); a connection of another program, such as
+curl, sets neither. Like every kind they come from what was found before `--fix`, which
+leaves the shell alone in any case. The shell also sets the part for review, like any
+other item for review; the script's verdict is the same as without it. The page reads each
+code by its version, so codes of older versions keep their old meaning.
 
 No path, no name, no serial number, no ID: nothing in the code tells this device from
 another of its kind. It comes after `#`, the part of an address that a browser does not
