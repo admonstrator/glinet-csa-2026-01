@@ -30,8 +30,8 @@ during the attack. While the checks run, a line shows which of the
 ten steps is in progress. The report groups its findings by label and ends with a summary and a verdict. Under a
 clean verdict on a running device the script says when the device last started. If that
 was on or after November 19, 2026, it adds that the result says little about the time
-before: a remote shell and what it left in memory are gone after a restart, and on a KVM
-a firmware update can have removed the malware's files. The copy
+before: processes and firewall rules are gone after a restart, and on a KVM a firmware
+update can have removed the malware's files. The copy
 in the evidence archive is always plain text.
 
 Findings are labeled:
@@ -39,11 +39,14 @@ Findings are labeled:
 - `IOC`: a known indicator. `--fix` removes it.
 - `PERSIST`: `rc.local` or root crontab in the overlay without an implant reference.
   `--fix` resets it only when the malware itself was found (its files, autostart entries,
-  processes, connections to its servers or the `gl-agent` key), like the vendor cleanup. With nothing but traces of the remote shell
-  (its process, pipe, connection, the firewall rule) both files stay as they are.
+  processes, connections to its servers or the `gl-agent` key), like the vendor cleanup. With nothing but the firewall
+  rule of a command from the cloud both files stay as they are.
 - `REVIEW`: unusual change. Archived and reported, never modified. The one exception is
   the malware's own lines in `/etc/firewall.user` and `/etc/firewall.d` (see [Firewall](indicators.md#firewall)).
-- `INFO`: context, for example files installed by a package.
+- `INFO`: context, for example files installed by a package. `glinet-investigation` is the
+  remote shell to `170.39.226.219` that GL.iNet says was its own investigation, "GL.iNet
+  investigation, safe" (since 2.63, see [Running processes](indicators.md#running-processes)).
+  It counts for no verdict and `--fix` leaves it.
 
 Below the findings the report lists, under "Credentials on this device", the keys and VPN
 profiles stored on the device: root's SSH client keys with their fingerprint, WireGuard

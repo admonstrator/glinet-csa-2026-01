@@ -38,8 +38,9 @@ Part of the [gl-helper triage script](../README.md).
    `/etc/rtty_conf` is not changed: the script cannot tell what belongs there. When it names
    the attacker's server, `--fix` says so and exits 1 if that was the only finding, or 3
    after removing the others. A factory reset or reflash fixes the file.
-7. Deletes the firewall rule that the command of the user-reported remote shell left
-   behind. Other firewall rules and the firewall configuration are not changed.
+7. Deletes the firewall rule that a crafted command from the cloud left behind (the
+   command that opened the user-reported remote shell began with it). Other firewall
+   rules and the firewall configuration are not changed.
 8. Lets cron go on, tells each crontab directory that root's crontab changed
    (`cron.update`, which busybox crond reads within a minute, GL.iNet's own crond for
    `/tmp/gl_crontabs` too), restarts cron and checks again.
@@ -49,7 +50,10 @@ is mounted. With `--root`, a path is left alone when a directory on its way is a
 that leads out of the root (an image's `etc/glinet -> ../../victim`), and a file that is
 itself a link is not rewritten: `--fix` says so and exits 3, and the archive names it
 in `files/NOT-COPIED.txt` instead of copying what lies outside (since 2.55). `REVIEW` items are never touched (apart from the malware's lines in the
-firewall's start script, see step 6), and neither is the
+firewall's start script, see step 6), and neither are `INFO` items. So since 2.63
+`--fix` ends and removes nothing of the remote shell to `170.39.226.0/24`, neither
+GL.iNet's investigation nor a trace outside it (see [Running processes](indicators.md#running-processes)).
+Up to 2.62 it ended the shell and removed its pipe `/tmp/f`. Also untouched is the
 [older backdoor](indicators.md#the-older-backdoor-urandom_seed--ulogd): with only that on the device
 `--fix` changes nothing and exits 1, with both it removes the gl-helper indicators and
 exits 3.
