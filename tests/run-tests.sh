@@ -2153,6 +2153,12 @@ EOF
 	cp "$KS/table" "$K/table.keep"; echo "$(sha256sum <"$KL/usr/bin/zz" | cut -c1-64) known_bad" >>"$KS/table"
 	lk --lookup >"$K/rank.txt"; rc=$?
 	expect "more than 40, hidden files sorting first by kind: the new program and the file in /tmp are still asked" '[ $rc = 1 ] && grep -Eq "KNOWN BAD +new-binary +/usr/bin/zz" "$K/rank.txt" && grep -Eq "KNOWN BAD +tmp-file +/tmp/.dg" "$K/rank.txt" && grep -Eq "Left out of the report and this check: [0-9]+ more findings listed for review" "$K/rank.txt"'
+	# the dashboard reads the judgment of a shell from its review item alone: with more than
+	# 40, the remote shell comes first (2.63)
+	mkfifo "$KL/tmp/f"; touch -d '2026-11-25 10:00:00 UTC' "$KL/tmp/f"
+	lk --show-report >"$K/rank-rep.txt"
+	expect "more than 40 listed for review: the remote shell's item is the first in the report" 'grep "\"review_items\":" "$K/rank-rep.txt" | grep -q "\"review_items\": \[{\"kind\": \"remote-shell\", \"path\": \"/tmp/f\""'
+	rm -f "$KL/tmp/f"
 	cp "$K/table.keep" "$KS/table"; rm -rf "${KL:?}"/etc/.h* "${KL:?}/usr" "${KL:?}/overlay"
 	# two programs from one deleted file: one question, counted once, said once, and the
 	# answer under each of the two findings (review of 2.61)

@@ -3671,7 +3671,7 @@ build_report() {
 	# forum user found one (glcloud, uid 2, empty password) that nobody can explain yet.
 	: >"$TMP/revlines"
 	: >"$TMP/lookup.items"
-	# At most 40, programs first, then files in /tmp and odd files, then new and changed
+	# At most 40, the remote shell first, then programs, then files in /tmp and odd files, then new and changed
 	# files, then hidden files, then the rest: where there are more, a changed configuration
 	# must not push a new program out of the report and out of the fingerprint check (review
 	# of 2.60).
@@ -3698,8 +3698,12 @@ build_report() {
 			# path of the finding itself, by which the list of findings shows the answer of the
 			# community list. Each line once by the first five columns, as before 2.61, with
 			# sort and awk alone: sort -t and -k are not in every busybox (review of 2.61)
+			# the remote shell first: the dashboard reads the judgment of the shell by the script from
+			# this item alone, so it must never fall behind the 40 ("05", not "5": sort compares
+			# the ranks as text)
 			rank = 50
-			if ($2 ~ /^(new-binary|modified-binary|running|deleted-exe|changed-lib|applet-replaced|replaced-link|netstat|remote-shell)$/) rank = 10
+			if ($2 == "remote-shell") rank = "05"
+			else if ($2 ~ /^(new-binary|modified-binary|running|deleted-exe|changed-lib|applet-replaced|replaced-link|netstat)$/) rank = 10
 			else if ($2 ~ /^(tmp-file|lua-bytecode|odd-file|odd-name)$/) rank = 20
 			else if ($2 == "new" || $2 == "changed") rank = 30
 			else if ($2 == "hidden" || $2 == "overlay-hidden") rank = 40
