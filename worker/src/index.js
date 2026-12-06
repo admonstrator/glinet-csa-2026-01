@@ -697,9 +697,10 @@ async function resultPage(request, env, ctx) {
 // A device counts for the firmware of its first report with traces: who checks, upgrades
 // and checks again must not move the trace to the new firmware.
 // "Traces" as the dashboard counts them: the older backdoor apart, two known false alarms
-// of early scripts out, a remote shell of GL.iNet's investigation out (the dashboard's own
-// rule, from shape.js), and the cloud handler's state file as a trace also where the
-// script that sent the report did not know it yet.
+// of early scripts out, a remote shell of GL.iNet's investigation in a report of a script
+// before 2.63 out (the dashboard's own rule, from shape.js; from 2.63 on the script judges
+// it and sends no finding for it), and the cloud handler's state file as a trace also where
+// the script that sent the report did not know it yet.
 // Worked out at most every 15 minutes and kept in KV in between.
 const REPORTED_KEY = 'reported/csa-2026-01';
 // Which device had its first report with traces on which firmware, and up to which time of
@@ -762,7 +763,7 @@ const xj = (f) => `json_extract(report, '$.${f}')`;
 export const TRACE_SQL =
   `SELECT ${xj('device_id')} AS dev, ${xj('model')} AS model, ${xj('firmware')} AS firmware, ${xj('platform')} AS platform, ${xj('ioc')} AS ioc, ${xj('findings')} AS findings, ` +
   `${xj('astrowarp')} AS astrowarp, ${xj('state_file_size')} AS state_file_size, ${xj('state_file_time')} AS state_file_time, ` +
-  `${xj('shell_started')} AS shell_started, ${xj('shell_ports')} AS shell_ports, ${xj('pipe_time')} AS pipe_time FROM reports ` +
+  `${xj('tool')} AS tool, ${xj('shell_started')} AS shell_started, ${xj('shell_ports')} AS shell_ports, ${xj('pipe_time')} AS pipe_time FROM reports ` +
   `WHERE received > ?1 AND received <= ?2 AND ${xj('device_id')} != '' AND (${xj('ioc')} > 0 OR ${xj('state_file_time')} != '') ORDER BY received, id`;
 
 async function refreshReported(env, ctx, have) {
